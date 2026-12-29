@@ -1,2 +1,2 @@
 # orientle
-A place
+A place guessing game
