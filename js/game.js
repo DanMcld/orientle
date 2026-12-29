@@ -46,7 +46,7 @@
 
   const fmtKm = v => unit === 'mi' ? Math.round(v / KM_PER_MI).toLocaleString('en-GB') + ' mi' : Math.round(v).toLocaleString('en-GB') + ' km';
   const score = errKm => errKm <= 25 ? 5000 : Math.round(5000 * Math.exp(-(errKm - 25) / 2000));
-  const squares = pts => { const g = Math.round(pts / 1000); return '🟦'.repeat(g) + '⬜'.repeat(5 - g); };
+  const squares = pts => { const g = Math.round(pts / 1000); return '🟩'.repeat(g) + '⬜'.repeat(5 - g); };
   const total = () => game.results.reduce((a, r) => a + r.score, 0);
   const hintsUsed = () => game.results.filter(r => r.hint).length;
   const points = n => `${n.toLocaleString('en-GB')} ${n === 1 ? 'point' : 'points'}`;
@@ -127,6 +127,7 @@
     show('play');
     $('progress').textContent = `Round ${i + 1} of ${game.rounds.length} · ${points(total())}`;
     shownInfo = null;
+    $('startName').classList.remove('fresh');
     showHint(!!round.hint, start);
     $('targetName').textContent = `${target.name}, ${target.country}`;
     $('credit').textContent = '';
@@ -169,6 +170,7 @@
     round.hint = true;
     save();
     showHint(true, byId.get(round.start));
+    $('startName').classList.add('fresh');
   }
   function credit(revealed) {
     const c = $('credit');
@@ -227,7 +229,7 @@
     const mine = ++counting, began = performance.now();
     (function count() {
       if (mine !== counting) return;
-      const t = animate ? Math.max(0, Math.min(1, ((performance.now() - began) / 1000 - TIMES[3]) / 0.9)) : 1;
+      const t = animate ? Math.max(0, Math.min(1, ((performance.now() - began) / 1000 - TIMES[3]) / 0.3)) : 1;
       $('resultTitle').textContent = points(Math.round(r.score * (1 - (1 - t) ** 3)));
       $('meterFill').style.width = `${r.score / 50 * (1 - (1 - t) ** 3)}%`;
       if (t < 1) requestAnimationFrame(count);

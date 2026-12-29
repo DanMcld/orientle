@@ -39,6 +39,7 @@
   function select(l) {
     current = l; gps = null;
     form.hidden = !l;
+    form.classList.remove('fresh'); void form.offsetWidth; form.classList.add('fresh');
     if (viewer) { viewer.destroy(); viewer = null; }
     $('preview').hidden = true; $('previewInfo').textContent = ''; $('useGps').hidden = true;
     if (l) {

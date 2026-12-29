@@ -28,6 +28,8 @@ function earthTexture(world) {
   g.fillStyle = css('--sea'); g.fillRect(0, 0, w, h);
   draw(d3.geoGraticule10(), null, css('--grid'), 1.5);
   draw(world.land, css('--land'), css('--border'), 2);
+  // Ice caps in white, like the logo.
+  g.fillStyle = '#ffffff'; g.fillRect(0, h * (1 - 14 / 180), w, h * 14 / 180); g.fillRect(0, 0, w, h * 6 / 180);
   draw(world.borders, null, css('--border'), 1.5);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;

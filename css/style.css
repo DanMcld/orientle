@@ -1,26 +1,36 @@
 :root {
   color-scheme: dark;
-  --bg:#0e0e0e; --card:#181818; --field:#0e0e0e; --btn:#262626; --line:#353535; --text:#f1f1f1; --muted:#a0a0a0;
-  --accent:#0f766e; --accent-text:#1fa89b; --on-accent:#ffffff;
-  --guess:#1fa89b; --actual:#f5f5f5; --start:#9a9a9a;
-  --sea:#1f1f1f; --land:#545454; --border:#8a8a8a; --grid:#ffffff1a; --halo:#0e0e0e;
+  /* Colours taken from the logo. */
+  --blue:#4276f3; --green:#51bf62; --deep-green:#006200; --pink:#ff0057;
+  --bg:#0e0e0e; --card:#181818; --field:#0e0e0e; --btn:#262626; --line:#353535; --text:#ffffff; --muted:#a6a6a6;
+  --accent:var(--blue); --accent-text:var(--blue); --on-accent:#ffffff; --highlight:var(--green);
+  --guess:var(--pink); --actual:#ffffff; --start:var(--deep-green);
+  --sea:#4276f3; --land:#51bf62; --border:#006200; --grid:#ffffff33; --halo:#000000;
+  --speed:.3s;
   /* Grows with the window, so the whole interface scales up on large monitors. */
   font-size: clamp(100%, min(0.45vw + 9.5px, 1.75vh), 150%);
 }
 :root[data-theme=light] {
   color-scheme: light;
-  --bg:#f4f4f4; --card:#ffffff; --field:#ffffff; --btn:#ececec; --line:#d2d2d2; --text:#161616; --muted:#5f5f5f;
-  --accent:#0b5f59; --accent-text:#0b5f59; --on-accent:#ffffff;
-  --guess:#0b6e67; --actual:#111111; --start:#7a7a7a;
-  --sea:#c9c9c9; --land:#f6f6f6; --border:#9a9a9a; --grid:#0000001f; --halo:#ffffff;
+  --bg:#f4f4f4; --card:#ffffff; --field:#ffffff; --btn:#ececec; --line:#d2d2d2; --text:#111111; --muted:#5f5f5f;
+  --accent-text:#2a5bd0; --highlight:var(--deep-green); --actual:#000000; --halo:#ffffff;
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body { margin:0; background:var(--bg); color:var(--text); font:1rem/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;
   padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); -webkit-text-size-adjust:100%; }
 header { position:relative; display:flex; justify-content:center; align-items:center; min-height:3.5rem; border-bottom:1px solid var(--line); }
-h1 { margin:.4rem 0; font:700 2rem system-ui,-apple-system,"Segoe UI",sans-serif; letter-spacing:.04em; }
-h1 span, .target { color:var(--accent-text); }
+h1 { display:flex; align-items:center; gap:.6rem; margin:.5rem 3.5rem; font-size:1.3rem; }
+.logo { display:block; height:auto; max-width:100%; }
+h1 .logo { width:13rem; }
+:root[data-theme=dark] .logo { filter:drop-shadow(0 0 1px #ffffffaa); }
+/* The start screen has the big logo, so the header one steps aside. */
+body:has(#intro:not([hidden])) h1 { visibility:hidden; }
+.splash { display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:1rem; max-width:52rem; margin:1rem auto; }
+.splash .mark { width:clamp(7rem,28vw,12rem); height:auto; }
+.splash .logo { width:clamp(16rem,80vw,34rem); }
+.target { color:var(--highlight); }
+#startName.fresh { display:inline-block; }
 #themeToggle { position:absolute; right:.75rem; width:2.75rem; padding:0; font-size:1.2rem; }
 main { max-width:82rem; margin:0 auto; padding:1rem; }
 footer { text-align:center; padding:1.5rem 1rem; }
@@ -58,7 +68,7 @@ label { display:block; margin:.7rem 0 .25rem; color:var(--muted); }
 #dial .face { fill:var(--field); stroke:var(--line); stroke-width:3; }
 #ticks line { stroke:var(--muted); stroke-width:1.5; }
 .letters text { fill:var(--text); font:700 17px system-ui,-apple-system,"Segoe UI",sans-serif; text-anchor:middle; }
-#needle .tip { fill:var(--accent); } #needle .tail { fill:var(--muted); } #needle circle { fill:var(--text); }
+#needle .tip { fill:var(--guess); } #needle .tail { fill:var(--muted); } #needle circle { fill:var(--text); }
 /* Square, as large as the column allows while still fitting the window height. */
 .map, .globe { display:block; width:100%; max-width:max(20rem, calc(100vh - 17rem)); margin:.5rem auto 0; }
 .sea { fill:var(--sea); } .grid { fill:none; stroke:var(--grid); } .land { fill:var(--land); } .borders { fill:none; stroke:var(--border); stroke-width:.6; }
@@ -77,18 +87,24 @@ th, td { text-align:left; padding:.3rem .2rem; border-bottom:1px solid var(--lin
 #breakdown li { margin:.3rem 0; } #breakdown li b { float:right; margin-left:.6rem; }
 textarea { width:100%; margin:.5rem 0; resize:vertical; }
 .meter { height:8px; max-width:420px; background:var(--btn); border-radius:4px; overflow:hidden; }
-.meter div { height:100%; width:0; background:var(--accent); }
+.meter div { height:100%; width:0; background:var(--green); }
 .globe { position:relative; aspect-ratio:1; overflow:hidden; cursor:grab; }
 .globe:active { cursor:grabbing; }
 .globe canvas { display:block; touch-action:none; }
 .globe-labels { position:absolute; inset:0; pointer-events:none; }
 .globe-label { position:absolute; left:0; top:0; white-space:nowrap; font-size:.82rem; font-weight:700; color:var(--text); background:var(--card); border:2px solid var(--start); border-radius:.4rem; padding:0 .4rem; }
 .globe-label.actual { border-color:var(--actual); } .globe-label.guess { border-color:var(--guess); }
-/* reveal: answers appear once the real arrow has landed */
-.animate { animation:rise .5s ease both; }
-.animate .split > .card { animation:rise .6s .15s ease both; }
-.animate .late { animation:rise .6s 1.2s ease both; }
-@keyframes rise { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:none; } }
+/* Motion: everything runs at the same pace as the reveal (--speed). */
+main > section, main > .card, main > .split, .splash, .map:not([hidden]), .globe:not([hidden]), #report:not(:empty), .fresh { animation:rise var(--speed) ease-out both; }
+#result { animation:none; }
+#result.animate { animation:rise var(--speed) ease-out both; }
+.animate .split > .card { animation:rise var(--speed) ease-out both; }
+.animate .late { animation:rise var(--speed) 1.2s ease-out both; }
+body, header, .card, button, input, textarea, footer a, .globe-label { transition:background-color var(--speed), color var(--speed), border-color var(--speed), transform .1s, opacity var(--speed); }
+button:active:not(:disabled) { transform:scale(.96); }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration:var(--speed); }
+@keyframes rise { from { opacity:0; transform:translateY(.6rem); } to { opacity:1; transform:none; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation:none !important; transition:none !important; } }
 /* admin */
 .admin .split { grid-template-columns:340px minmax(0,1fr); }
 @media (max-width:760px) { .admin .split { grid-template-columns:minmax(0,1fr); } }

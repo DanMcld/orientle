@@ -18,9 +18,14 @@
     apply(root.dataset.theme);
     document.getElementById('themeToggle')?.addEventListener('click', () => {
       const next = root.dataset.theme === 'light' ? 'dark' : 'light';
-      apply(next);
+      const change = () => {
+        apply(next);
+        document.dispatchEvent(new Event('themechange'));
+      };
       try { localStorage.setItem('orientle-theme', next); } catch (e) { /* private mode */ }
-      document.dispatchEvent(new Event('themechange'));
+      // Cross-fade the whole page where the browser supports it.
+      if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(change);
+      else change();
     });
   });
 })();
