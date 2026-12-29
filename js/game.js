@@ -51,7 +51,7 @@
   const hintsUsed = () => game.results.filter(r => r.hint).length;
   const points = n => `${n.toLocaleString('en-GB')} ${n === 1 ? 'point' : 'points'}`;
   // Reveal animation timings in seconds: [guess start, guess end, actual start, actual end].
-  const TIMES = [0.9, 2.1, 2.5, 4.1];
+  const TIMES = [0.3, 1, 1.3, 2];
   const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   function show(id) {
     ['intro', 'play', 'result', 'final'].forEach(s => $(s).hidden = s !== id);

@@ -61,7 +61,7 @@ textarea { width:100%; margin:.5rem 0; resize:vertical; }
 /* reveal: answers appear once the real arrow has landed */
 .animate { animation:rise .5s ease both; }
 .animate .split > .card { animation:rise .6s .15s ease both; }
-.animate .late { animation:rise .6s 4.1s ease both; }
+.animate .late { animation:rise .6s 2s ease both; } 
 @keyframes rise { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:none; } }
 /* admin */
 .admin .split { grid-template-columns:340px minmax(0,1fr); }
