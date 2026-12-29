@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Orientle · locations admin</title>
+<link rel="stylesheet" href="vendor/pannellum.css">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="admin">
+<header><h1>Orient<span>le</span> admin</h1></header>
+<main>
+  <div class="card">
+    <p>Edits here stay in this browser until you publish them: <b>Download</b>, then replace <code>data/locations.json</code> in your repository and commit.</p>
+    <div class="row">
+      <button id="download" class="primary">Download locations.json</button>
+      <button id="copy">Copy JSON</button>
+      <a id="ghLink" target="_blank" rel="noopener" hidden>Upload to GitHub</a>
+      <label class="row">Import <input id="import" type="file" accept=".json"></label>
+      <button id="reset">Discard my edits</button>
+      <button id="checkAll">Check all photos</button>
+    </div>
+    <p id="status" role="status"></p>
+    <div id="report"></div>
+    <div class="row">
+      <label>Rounds <input id="sRounds" type="number" min="1" max="20"></label>
+      <label>Min. distance (km) <input id="sMin" type="number" min="0" max="5000"></label>
+      <label><input id="sShow" type="checkbox"> Name the starting place</label>
+    </div>
+  </div>
+  <div class="split" style="margin-top:1rem">
+    <div class="card">
+      <div class="row"><button id="add" class="primary">Add location</button><span id="count" class="muted small"></span></div>
+      <input id="search" type="search" placeholder="Search" style="width:100%;margin-top:.5rem">
+      <ul id="list"></ul>
+    </div>
+    <form id="form" class="card" hidden>
+      <label>Name <input name="name" required></label>
+      <label>Country <input name="country"></label>
+      <div class="grid2">
+        <label>Latitude <input name="lat" type="number" step="any" min="-90" max="90" required></label>
+        <label>Longitude <input name="lon" type="number" step="any" min="-180" max="180" required></label>
+      </div>
+      <p class="muted small">Type coordinates, or click the map.</p>
+      <svg id="picker" role="img" aria-label="Click to set coordinates"></svg>
+      <label>Wikimedia Commons 360° photo (page link or file name; leave empty for destination only) <input name="photo"></label>
+      <label>…or your own image link (e.g. <code>panos/my-photo.jpg</code>) <input name="photoUrl"></label>
+      <label>Credit (required for your own image) <input name="credit"></label>
+      <label><input name="enabled" type="checkbox"> Used in games</label>
+      <div class="row">
+        <button type="button" id="previewBtn">Preview photo</button>
+        <button type="button" id="useGps" hidden>Use photo's coordinates</button>
+        <button type="button" id="remove">Delete location</button>
+      </div>
+      <p id="previewInfo" class="small muted"></p>
+      <div id="preview" class="pano" hidden></div>
+    </form>
+  </div>
+</main>
+<script src="vendor/pannellum.js"></script>
+<script src="vendor/d3-array.min.js"></script>
+<script src="vendor/d3-geo.min.js"></script>
+<script src="vendor/topojson-client.min.js"></script>
+<script src="js/common.js"></script>
+<script src="js/admin.js"></script>
+</body>
+</html>

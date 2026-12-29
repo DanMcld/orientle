@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orientle</title>
+<meta name="description" content="Look around. Then point the way: guess the direction and distance to somewhere else on Earth.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧭</text></svg>">
+<link rel="stylesheet" href="vendor/pannellum.css">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header><h1>Orient<span>le</span></h1></header>
+<main>
+  <section id="intro" class="card narrow">
+    <h2>Which way, and how far?</h2>
+    <p>You're standing somewhere famous. We name another place. Point towards it and guess the distance.</p>
+    <ul>
+      <li>Direction is the compass bearing you'd set off on along the shortest route over the globe (0° north, 90° east).</li>
+      <li>You score up to 5,000 a round, based on how near your arrow lands.</li>
+      <li>The daily game is the same for everyone.</li>
+    </ul>
+    <div class="row">
+      <button id="daily" class="primary" disabled>Play today's game</button>
+      <button id="practice" disabled>Practice</button>
+    </div>
+    <p id="introError" class="error"></p>
+    <noscript>Orientle needs JavaScript.</noscript>
+  </section>
+
+  <section id="play" hidden>
+    <p id="progress" class="muted"></p>
+    <div class="split">
+      <div>
+        <p class="lead">You are at <strong id="startName"></strong></p>
+        <div id="pano" class="pano"></div>
+        <p id="credit" class="muted small"></p>
+      </div>
+      <div class="card">
+        <p class="lead">Point me to <strong id="targetName" class="target"></strong></p>
+        <svg id="dial" viewBox="0 0 200 200" tabindex="0" role="slider" aria-label="Direction" aria-valuemin="0" aria-valuemax="359">
+          <circle cx="100" cy="100" r="94" class="face"/>
+          <g id="ticks"></g>
+          <g class="letters"><text x="100" y="34">N</text><text x="170" y="105">E</text><text x="100" y="178">S</text><text x="30" y="105">W</text></g>
+          <g id="needle"><path d="M100 22L110 100H90Z" class="tip"/><path d="M100 162L110 100H90Z" class="tail"/><circle cx="100" cy="100" r="6"/></g>
+        </svg>
+        <label for="bearing">Direction</label>
+        <div class="row"><input id="bearing" type="number" min="0" max="359" inputmode="numeric"><span>° <b id="cardinal">N</b></span></div>
+        <input id="bearingSlider" type="range" min="0" max="359" aria-label="Direction slider">
+        <label for="distance">Distance</label>
+        <div class="row"><input id="distance" type="number" min="1" inputmode="numeric">
+          <span class="toggle"><button type="button" data-unit="km">km</button><button type="button" data-unit="mi">miles</button></span></div>
+        <input id="distanceSlider" type="range" min="0" max="1000" aria-label="Distance slider">
+        <button id="submit" class="primary wide">Lock in guess</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="result" hidden>
+    <h2 id="resultTitle"></h2>
+    <p id="resultSub"></p>
+    <div class="split">
+      <div>
+        <div class="row"><span class="toggle"><button type="button" data-map="compass">Compass map</button><button type="button" data-map="globe">Globe</button></span></div>
+        <svg id="map" class="map" role="img" aria-label="Map of your guess and the real location"></svg>
+        <p id="mapNote" class="muted small"></p>
+      </div>
+      <div class="card">
+        <ul class="legend">
+          <li><i class="start"></i><span id="rStart"></span></li>
+          <li><i class="actual"></i><span id="rTarget"></span></li>
+          <li><i class="guess"></i>Your arrow</li>
+        </ul>
+        <table>
+          <thead><tr><th></th><th>Direction</th><th>Distance</th></tr></thead>
+          <tbody>
+            <tr><th>You</th><td id="gDir"></td><td id="gDist"></td></tr>
+            <tr><th>Actual</th><td id="aDir"></td><td id="aDist"></td></tr>
+            <tr class="muted"><th></th><td id="diffDir"></td><td id="diffDist"></td></tr>
+          </tbody>
+        </table>
+        <button id="next" class="primary wide"></button>
+      </div>
+    </div>
+  </section>
+
+  <section id="final" class="card narrow" hidden>
+    <h2>Final score</h2>
+    <p id="finalScore" class="big"></p>
+    <ol id="breakdown"></ol>
+    <textarea id="shareText" readonly aria-label="Share text"></textarea>
+    <div class="row"><button id="share" class="primary">Share</button><button id="again">Practice</button></div>
+    <p id="shareStatus" role="status"></p>
+  </section>
+</main>
+<script src="vendor/pannellum.js"></script>
+<script src="vendor/d3-array.min.js"></script>
+<script src="vendor/d3-geo.min.js"></script>
+<script src="vendor/topojson-client.min.js"></script>
+<script src="js/common.js"></script>
+<script src="js/map.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
