@@ -120,7 +120,6 @@
   function fillSettings() {
     $('sRounds').value = data.settings.rounds;
     $('sMin').value = data.settings.minDistanceKm;
-    $('sShow').checked = data.settings.showStartName !== false;
   }
   const published = () => fetch('data/locations.json', { cache: 'no-cache' }).then(r => r.json());
 
@@ -159,10 +158,10 @@
     const settings = () => {
       data.settings.rounds = Math.max(1, parseInt($('sRounds').value, 10) || 5);
       data.settings.minDistanceKm = Math.max(0, Math.min(5000, +$('sMin').value || 0));
-      data.settings.showStartName = $('sShow').checked;
+      delete data.settings.showStartName;
       persist();
     };
-    $('sRounds').onchange = $('sMin').onchange = $('sShow').onchange = settings;
+    $('sRounds').onchange = $('sMin').onchange = settings;
     $('download').onclick = () => {
       const unset = data.locations.filter(l => l.enabled !== false && l.lat === 0 && l.lon === 0);
       if (unset.length && !confirm(`${unset.map(l => l.name).join(', ')} still at latitude 0, longitude 0. Download anyway?`)) return;

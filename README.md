@@ -2,6 +2,11 @@
 
 Look around a 360° photo, then guess the direction and distance to somewhere else. Static HTML and JavaScript, no build step.
 
+The starting place is hidden until the player presses **Show hint**. Hints don't change the score; the share text marks those rounds with 💡 and gives the count.
+
+The results screen uses a 3D globe (three.js), with a flat compass map as the alternative and as the fallback when 3D graphics aren't available.
+
+
 ## How it plays
 
 - **Daily game:** seeded from the player's local date. Publishing location changes during the day can give later players a different puzzle from earlier ones.
@@ -11,5 +16,5 @@ Look around a 360° photo, then guess the direction and distance to somewhere el
 
 ## Credits and licences
 
-- Photos come from Wikimedia Commons and are not stored in this repository.
-- Pannellum, D3, TopoJSON and Natural Earth map data: see `vendor/LICENSES.txt`.
+- Photos come from Wikimedia Commons and are not stored in this repository. 
+- Pannellum, three.js, D3, TopoJSON and Natural Earth map data: see `vendor/LICENSES.txt`.

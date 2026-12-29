@@ -49,6 +49,20 @@ th, td { text-align:left; padding:.3rem .2rem; border-bottom:1px solid var(--lin
 .big { font:700 2.4rem Georgia,serif; color:var(--accent); margin:.2rem 0; }
 #breakdown li { margin:.3rem 0; } #breakdown li b { float:right; margin-left:.6rem; }
 textarea { width:100%; margin:.5rem 0; resize:vertical; }
+.between { justify-content:space-between; }
+.meter { height:8px; max-width:420px; background:#213650; border-radius:4px; overflow:hidden; }
+.meter div { height:100%; width:0; background:linear-gradient(90deg,var(--guess),var(--accent),var(--actual)); background-size:420px 100%; }
+.globe { position:relative; width:100%; max-width:640px; aspect-ratio:1; margin:.5rem auto 0; overflow:hidden; cursor:grab; }
+.globe:active { cursor:grabbing; }
+.globe canvas { display:block; touch-action:none; }
+.globe-labels { position:absolute; inset:0; pointer-events:none; }
+.globe-label { position:absolute; left:0; top:0; white-space:nowrap; font-size:13px; font-weight:700; color:#0f1b2b; background:#fff; border:2px solid var(--accent); border-radius:6px; padding:0 .4rem; }
+.globe-label.actual { border-color:#12a877; } .globe-label.guess { border-color:#e83a2c; }
+/* reveal: answers appear once the real arrow has landed */
+.animate { animation:rise .5s ease both; }
+.animate .split > .card { animation:rise .6s .15s ease both; }
+.animate .late { animation:rise .6s 4.1s ease both; }
+@keyframes rise { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:none; } }
 /* admin */
 .admin .split { grid-template-columns:340px minmax(0,1fr); }
 @media (max-width:760px) { .admin .split { grid-template-columns:minmax(0,1fr); } }

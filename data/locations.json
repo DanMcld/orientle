@@ -1,5 +1,5 @@
 {
-  "settings": {"rounds": 5, "showStartName": true, "minDistanceKm": 300, "launchDate": "2026-12-29"},
+  "settings": {"rounds": 5, "minDistanceKm": 300, "launchDate": "2026-12-29"},
   "locations": [
     {"id": "the-louvre", "name": "The Louvre", "country": "France", "lat": 48.8611, "lon": 2.3358, "photo": "Louvre panosphere 20200303.jpg"},
     {"id": "taj-mahal", "name": "Taj Mahal", "country": "India", "lat": 27.1751, "lon": 78.0421, "photo": "Taj Mahal 360° View.jpg"},

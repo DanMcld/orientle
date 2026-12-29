@@ -18,6 +18,7 @@
     <ul>
       <li>Direction is the compass bearing you'd set off on along the shortest route over the globe (0° north, 90° east).</li>
       <li>You score up to 5,000 a round, based on how near your arrow lands.</li>
+      <li>Don't know where you are? Show a hint. Hints are counted in your share.</li>
       <li>The daily game is the same for everyone.</li>
     </ul>
     <div class="row">
@@ -32,7 +33,7 @@
     <p id="progress" class="muted"></p>
     <div class="split">
       <div>
-        <p class="lead">You are at <strong id="startName"></strong></p>
+        <div class="row between"><p class="lead">You are at <strong id="startName"></strong></p><button type="button" id="hint">💡 Show hint</button></div>
         <div id="pano" class="pano"></div>
         <p id="credit" class="muted small"></p>
       </div>
@@ -57,11 +58,13 @@
   </section>
 
   <section id="result" hidden>
-    <h2 id="resultTitle"></h2>
-    <p id="resultSub"></p>
+    <h2 id="resultTitle" class="big"></h2>
+    <div class="meter"><div id="meterFill"></div></div>
+    <p id="resultSub" class="late"></p>
     <div class="split">
       <div>
-        <div class="row"><span class="toggle"><button type="button" data-map="compass">Compass map</button><button type="button" data-map="globe">Globe</button></span></div>
+        <div class="row between"><span class="toggle"><button type="button" data-map="globe">3D globe</button><button type="button" data-map="compass">Compass map</button></span><button type="button" id="replay">↻ Replay</button></div>
+        <div id="globe" class="globe"></div>
         <svg id="map" class="map" role="img" aria-label="Map of your guess and the real location"></svg>
         <p id="mapNote" class="muted small"></p>
       </div>
@@ -75,8 +78,8 @@
           <thead><tr><th></th><th>Direction</th><th>Distance</th></tr></thead>
           <tbody>
             <tr><th>You</th><td id="gDir"></td><td id="gDist"></td></tr>
-            <tr><th>Actual</th><td id="aDir"></td><td id="aDist"></td></tr>
-            <tr class="muted"><th></th><td id="diffDir"></td><td id="diffDist"></td></tr>
+            <tr class="late"><th>Actual</th><td id="aDir"></td><td id="aDist"></td></tr>
+            <tr class="muted late"><th></th><td id="diffDir"></td><td id="diffDist"></td></tr>
           </tbody>
         </table>
         <button id="next" class="primary wide"></button>
@@ -87,6 +90,7 @@
   <section id="final" class="card narrow" hidden>
     <h2>Final score</h2>
     <p id="finalScore" class="big"></p>
+    <p id="hintTotal" class="muted"></p>
     <ol id="breakdown"></ol>
     <textarea id="shareText" readonly aria-label="Share text"></textarea>
     <div class="row"><button id="share" class="primary">Share</button><button id="again">Practice</button></div>
@@ -100,5 +104,6 @@
 <script src="js/common.js"></script>
 <script src="js/map.js"></script>
 <script src="js/game.js"></script>
+<script type="module" src="js/globe.js"></script>
 </body>
 </html>
