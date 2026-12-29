@@ -28,8 +28,7 @@ function earthTexture(world) {
   g.fillStyle = css('--sea'); g.fillRect(0, 0, w, h);
   draw(d3.geoGraticule10(), null, css('--grid'), 1.5);
   draw(world.land, css('--land'), css('--border'), 2);
-  // Ice caps in white, like the logo.
-  g.fillStyle = '#ffffff'; g.fillRect(0, h * (1 - 14 / 180), w, h * 14 / 180); g.fillRect(0, 0, w, h * 6 / 180);
+  draw(world.ice, css('--ice'), css('--border'), 2);
   draw(world.borders, null, css('--border'), 1.5);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
@@ -89,9 +88,10 @@ function resize() {
 }
 
 // An arc from `start`, lifted off the surface, with an arrowhead that travels as it draws.
-function makeArrow(start, brg, km, colour, dashed, spread) {
+function makeArrow(nav, start, brg, length, colour, dashed, spread) {
+  const km = nav.limit(start, brg, length);
   const angle = km / O.R, lift = 0.02 + 0.13 * Math.min(1, angle / 2.5);
-  const at = t => vec(O.destination(start, brg, km * t), 1.006 + lift * Math.sin(Math.PI * t));
+  const at = t => vec(nav.destination(start, brg, km * t), 1.006 + lift * Math.sin(Math.PI * t));
   const curve = new THREE.CatmullRomCurve3(Array.from({ length: 101 }, (_, i) => at(i / 100)));
   // Sized to how far the camera will sit back, so short hops don't get giant arrows.
   const thick = Math.max(0.0012, Math.min(0.0065, spread * 0.012, angle * 0.04));
@@ -168,7 +168,8 @@ function slerp(a, b, t) {
 }
 
 /* times: seconds for [guess start, guess end, actual start, actual end] */
-async function show(el, { start, target, brg, km, times, animate }) {
+async function show(el, { start, target, brg, km, route, times, animate }) {
+  const nav = O.nav(route);
   const mine = ++job;
   await setup(el);
   if (mine !== job) return;
@@ -176,13 +177,13 @@ async function show(el, { start, target, brg, km, times, animate }) {
   resize();
   routes = new THREE.Group();
   scene.add(routes);
-  const guess = O.destination(start, brg, km);
-  const trueKm = O.distance(start, target);
+  const guess = nav.destination(start, brg, km);
+  const trueKm = nav.distance(start, target);
 
   const points = [start, guess, target].map(p => vec(p));
   const centre = points.reduce((a, p) => a.add(p), new THREE.Vector3());
   // Fall back to the middle of the real route if the three points cancel each other out.
-  if (centre.length() < 0.35) centre.copy(vec(O.destination(start, O.bearing(start, target), trueKm / 2)));
+  if (centre.length() < 0.35) centre.copy(vec(nav.destination(start, nav.bearing(start, target), trueKm / 2)));
   centre.normalize();
   // Nudge towards whichever point is furthest out, so that none is left at the edge.
   const furthest = () => points.reduce((a, p) => p.angleTo(centre) > a.angleTo(centre) ? p : a);
@@ -195,11 +196,11 @@ async function show(el, { start, target, brg, km, times, animate }) {
   const startMark = makeMarker(start, 'start', start.name, size);
   const guessMark = makeMarker(guess, 'guess', 'Your guess', size);
   const targetMark = makeMarker(target, 'actual', target.name, size);
-  const guessArrow = makeArrow(start, brg, km, '--guess', true, spread);
-  const trueArrow = makeArrow(start, O.bearing(start, target), trueKm, '--actual', false, spread);
+  const guessArrow = makeArrow(nav, start, brg, km, '--guess', true, spread);
+  const trueArrow = makeArrow(nav, start, nav.bearing(start, target), trueKm, '--actual', false, spread);
 
   const [g0, g1, a0, a1] = times;
-  const from = points[0], mid = vec(O.destination(start, brg, km / 2)).normalize();
+  const from = points[0], mid = vec(nav.destination(start, brg, nav.limit(start, brg, km) / 2)).normalize();
   const nearDistance = Math.min(finalDistance, 2.3);
   controls.target.set(0, 0, 0);
   const began = performance.now() - (animate ? 0 : (a1 + 2) * 1000);

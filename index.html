@@ -5,16 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Orientle</title>
 <meta name="description" content="Look around. Then point the way: guess the direction and distance to somewhere else on Earth.">
-<link rel="icon" type="image/png" href="assets/tab_thumbnail.png?v=8">
+<link rel="icon" type="image/png" href="assets/tab_thumbnail.png?v=21">
 <link rel="apple-touch-icon" href="assets/orientle_thumbnail_highres.png">
-<meta name="theme-color" content="#0e0e0e">
-<script src="js/theme.js?v=8"></script>
-<link rel="preload" href="assets/orientle-pixel.woff2?v=8" as="font" type="font/woff2" crossorigin>
+<meta name="theme-color" content="#f1e3af">
+<script src="js/theme.js?v=21"></script>
+<link rel="preload" href="assets/orientle-pixel.woff2?v=21" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="vendor/pannellum.css">
-<link rel="stylesheet" href="css/style.css?v=8">
+<link rel="stylesheet" href="css/style.css?v=21">
 </head>
 <body>
-<header><h1><img class="logo" src="assets/orientle_logo_highres.png" alt="Orientle" width="1920" height="415"></h1><button type="button" id="themeToggle" aria-label="Switch colour theme">☀</button></header>
+<header><h1><a class="home" href="./" title="Back to the homepage"><img class="logo" src="assets/orientle_logo_highres.png" alt="Orientle" width="1920" height="415"></a></h1><button type="button" id="themeToggle" aria-label="Switch colour theme">☀</button></header>
 <main>
   <section id="intro">
     <div class="splash">
@@ -25,11 +25,14 @@
     <h2>Which way, and how far?</h2>
     <p>You're standing somewhere famous. We name another place. Point towards it and guess the distance.</p>
     <ul>
-      <li>Direction is the compass bearing you'd set off on along the shortest route over the globe (0° north, 90° east).</li>
+      <li>Direction is the compass bearing you'd set off on (0° north, 90° east).</li>
       <li>You score up to 5,000 a round, based on how near your arrow lands.</li>
-      <li>Don't know where you are? Show a hint. Hints are counted in your share.</li>
+      <li>Don't know where you are? Tap the lightbulb for a hint. Hints are counted in your share.</li>
       <li>The daily game is the same for everyone.</li>
     </ul>
+    <p class="lead">Choose your route</p>
+    <div class="toggle" role="group" aria-label="Route type"><button type="button" data-route="rhumb">Rhumb line</button><button type="button" data-route="great">Great circle</button></div>
+    <p id="routeNote" class="muted small"></p>
     <div class="row">
       <button id="daily" class="primary" disabled>Play today's game</button>
       <button id="practice" disabled>Practice</button>
@@ -44,24 +47,26 @@
     <p class="prompt">Point me to <strong id="targetName" class="target"></strong></p>
     <div class="split">
       <div>
-        <div class="row between"><p class="lead">You are at <strong id="startName"></strong></p><button type="button" id="hint">💡 Show hint</button></div>
-        <div id="pano" class="pano"></div>
+        <div class="row between"><p class="lead">You are at <strong id="startName"></strong></p><button type="button" id="hint" aria-label="Show hint" title="Show hint"><img src="assets/hint.png?v=21" alt="" width="637" height="980"></button></div>
+        <div id="panoWrap" class="pano-wrap">
+          <div id="pano" class="pano"></div>
+          <button type="button" id="fullscreen" aria-label="Full screen" title="Full screen"><svg viewBox="0 0 12 12" aria-hidden="true" shape-rendering="crispEdges"><path d="M0 0H5V2H2V5H0ZM7 0H12V5H10V2H7ZM0 7H2V10H5V12H0ZM10 7H12V12H7V10H10Z"/></svg></button>
+        </div>
         <p id="credit" class="muted small"></p>
       </div>
       <div class="card">
         <svg id="dial" viewBox="0 0 200 200" tabindex="0" role="slider" aria-label="Direction" aria-valuemin="0" aria-valuemax="359">
-          <circle cx="100" cy="100" r="94" class="face"/>
-          <g id="ticks"></g>
-          <g class="letters"><text x="100" y="34">N</text><text x="170" y="105">E</text><text x="100" y="178">S</text><text x="30" y="105">W</text></g>
-          <g id="needle"><path d="M100 22L110 100H90Z" class="tip"/><path d="M100 162L110 100H90Z" class="tail"/><circle cx="100" cy="100" r="6"/></g>
+          <image href="assets/compass_face.png?v=21" x="-5.3" y="-5.3" width="210.6" height="210.6"/>
+          <g class="letters"><text x="100" y="36">N</text><text x="166" y="106">E</text><text x="100" y="176">S</text><text x="34" y="106">W</text></g>
+          <g id="needle"><image href="assets/compass_pointer.png?v=21" x="32.4" y="31.6" width="136.2" height="136.2"/></g>
         </svg>
         <label for="bearing">Direction</label>
         <div class="row"><input id="bearing" type="number" min="0" max="359" inputmode="numeric"><span>° <b id="cardinal">N</b></span></div>
-        <input id="bearingSlider" type="range" min="0" max="359" aria-label="Direction slider">
+        <span class="slider"><input id="bearingSlider" type="range" min="0" max="359" aria-label="Direction slider"></span>
         <label for="distance">Distance</label>
         <div class="row"><input id="distance" type="number" min="1" inputmode="numeric">
           <span class="toggle"><button type="button" data-unit="km">km</button><button type="button" data-unit="mi">miles</button></span></div>
-        <input id="distanceSlider" type="range" min="0" max="1000" aria-label="Distance slider">
+        <span class="slider"><input id="distanceSlider" type="range" min="0" max="1000" aria-label="Distance slider"></span>
         <button id="submit" class="primary wide">Lock in guess</button>
       </div>
     </div>
@@ -112,9 +117,9 @@
 <script src="vendor/d3-array.min.js"></script>
 <script src="vendor/d3-geo.min.js"></script>
 <script src="vendor/topojson-client.min.js"></script>
-<script src="js/common.js?v=8"></script>
-<script src="js/map.js?v=8"></script>
-<script src="js/game.js?v=8"></script>
-<script type="module" src="js/globe.js?v=8"></script>
+<script src="js/common.js?v=21"></script>
+<script src="js/map.js?v=21"></script>
+<script src="js/game.js?v=21"></script>
+<script type="module" src="js/globe.js?v=21"></script>
 </body>
 </html>

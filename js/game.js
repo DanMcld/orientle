@@ -1,7 +1,7 @@
 (function () {
   const O = Orientle;
   const $ = id => document.getElementById(id);
-  const MIN_KM = 10, MAX_GUESS = Math.round(O.MAX_KM);
+  const MIN_KM = 10;
   const KM_PER_MI = 1.609344;
   const store = {
     get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
@@ -10,6 +10,11 @@
 
   let data, byId, game, viewer, mapMode = 'globe', token = 0, shownInfo = null, counting = 0;
   let brg = 0, km = 1000;
+  let route = store.get('orientle-route-choice') === 'great' ? 'great' : 'rhumb';
+  const ROUTE_NOTES = {
+    great: "The shortest way over the globe. Your compass heading changes as you go.",
+    rhumb: "One compass heading all the way, so due east stays due east.",
+  };
   let unit = store.get('orientle-unit') || 'km';
 
   const today = () => { const d = new Date(); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('-'); };
@@ -45,7 +50,8 @@
   }
 
   const fmtKm = v => unit === 'mi' ? Math.round(v / KM_PER_MI).toLocaleString('en-GB') + ' mi' : Math.round(v).toLocaleString('en-GB') + ' km';
-  const score = errKm => errKm <= 25 ? 5000 : Math.round(5000 * Math.exp(-(errKm - 25) / 2000));
+  // Full marks within 100 km, then a gentle fall: about 4,200 at 1,000 km and 1,900 at 5,000 km.
+  const score = errKm => errKm <= 100 ? 5000 : Math.round(5000 * Math.exp(-(errKm - 100) / 5000));
   const squares = pts => { const g = Math.round(pts / 1000); return '🟩'.repeat(g) + '⬜'.repeat(5 - g); };
   const total = () => game.results.reduce((a, r) => a + r.score, 0);
   const hintsUsed = () => game.results.filter(r => r.hint).length;
@@ -54,11 +60,33 @@
   const TIMES = [0.3, 0.6, 0.9, 1.2];
   const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   function show(id) {
+    if (id !== 'play') setFullscreen(false);
     ['intro', 'play', 'result', 'final'].forEach(s => $(s).hidden = s !== id);
     if (id !== 'result') { counting++; ResultMap.stop(); window.Globe3D?.stop(); }
   }
 
+  function setRoute(r) {
+    route = r;
+    document.querySelectorAll('[data-route]').forEach(b => b.setAttribute('aria-pressed', b.dataset.route === r));
+    $('routeNote').textContent = ROUTE_NOTES[r];
+  }
+
+  /* ---------- full screen photo ---------- */
+  // The class fills the window by itself, which covers browsers (such as iPhone Safari) that can't
+  // put part of a page into real full screen.
+  function setFullscreen(on) {
+    const wrap = $('panoWrap');
+    if (on === wrap.classList.contains('full')) return;
+    wrap.classList.toggle('full', on);
+    $('fullscreen').setAttribute('aria-label', on ? 'Exit full screen' : 'Full screen');
+    $('fullscreen').title = $('fullscreen').getAttribute('aria-label');
+    if (on) wrap.requestFullscreen?.().catch(() => { /* the class still fills the window */ });
+    else if (document.fullscreenElement === wrap) document.exitFullscreen();
+  }
+
   /* ---------- inputs ---------- */
+  // Tells the stylesheet how far along to paint the blue.
+  const fillSlider = s => s.parentElement.style.setProperty('--p', s.value / s.max);
   function setBearing(v, from) {
     brg = ((Math.round(v) % 360) + 360) % 360;
     $('needle').setAttribute('transform', `rotate(${brg} 100 100)`);
@@ -67,14 +95,18 @@
     $('cardinal').textContent = O.cardinal(brg);
     if (from !== 'number') $('bearing').value = brg;
     if (from !== 'slider') $('bearingSlider').value = brg;
+    fillSlider($('bearingSlider'));
   }
+  // A rhumb line can be a little longer than half way round the world, so it gets a higher limit.
+  const maxGuess = () => game?.route === 'rhumb' ? 21000 : Math.round(O.MAX_KM);
   // The distance slider is logarithmic, so short hops are as easy to set as long ones.
-  const toSlider = v => Math.round(1000 * Math.log(v / MIN_KM) / Math.log(MAX_GUESS / MIN_KM));
-  const fromSlider = p => { const v = MIN_KM * (MAX_GUESS / MIN_KM) ** (p / 1000); const step = v < 200 ? 5 : v < 2000 ? 25 : 100; return Math.min(MAX_GUESS, Math.round(v / step) * step); };
+  const toSlider = v => Math.round(1000 * Math.log(v / MIN_KM) / Math.log(maxGuess() / MIN_KM));
+  const fromSlider = p => { const v = MIN_KM * (maxGuess() / MIN_KM) ** (p / 1000); const step = v < 200 ? 5 : v < 2000 ? 25 : 100; return Math.min(maxGuess(), Math.round(v / step) * step); };
   function setDistance(v, from) {
-    km = Math.max(MIN_KM, Math.min(MAX_GUESS, v));
+    km = Math.max(MIN_KM, Math.min(maxGuess(), v));
     if (from !== 'number') $('distance').value = Math.round(unit === 'mi' ? km / KM_PER_MI : km);
     if (from !== 'slider') $('distanceSlider').value = toSlider(km);
+    fillSlider($('distanceSlider'));
   }
   function setUnit(u) {
     unit = u; store.set('orientle-unit', u);
@@ -85,13 +117,6 @@
   }
 
   function buildDial() {
-    const ticks = $('ticks');
-    for (let a = 0; a < 360; a += 15) {
-      const l = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-      const long = a % 45 === 0;
-      Object.entries({ x1: 100, y1: 8, x2: 100, y2: long ? 18 : 13, transform: `rotate(${a} 100 100)` }).forEach(([k, v]) => l.setAttribute(k, v));
-      ticks.appendChild(l);
-    }
     const dial = $('dial');
     const point = e => {
       const r = dial.getBoundingClientRect();
@@ -106,14 +131,19 @@
   }
 
   /* ---------- flow ---------- */
-  function save() { if (game.daily) store.set('orientle-day-' + game.date, game); }
+  // Each route type has its own saved daily game.
+  const dayKey = (date, r) => 'orientle-day-' + date + (r === 'rhumb' ? '-rhumb' : '');
+  function save() { if (game.daily) store.set(dayKey(game.date, game.route), game); }
 
   async function startGame(daily) {
     const date = today();
-    const saved = daily && store.get('orientle-day-' + date);
+    const saved = daily && store.get(dayKey(date, route));
     const valid = saved && saved.rounds.every(r => byId.has(r.start) && byId.has(r.target));
     game = valid ? saved : Object.assign(plan(daily ? 'orientle-' + date : String(Math.random())),
-      { daily, date, number: dayNumber(date, data.settings.launchDate), results: [] });
+      { daily, date, route, number: dayNumber(date, data.settings.launchDate), results: [] });
+    game.route = game.route || 'great';
+    // Worked out afresh, so a game saved earlier picks up a changed launch date.
+    game.number = dayNumber(game.date, data.settings.launchDate);
     if (!game.rounds.length) { $('introError').textContent = 'No locations with photos are enabled.'; return; }
     save();
     const done = game.results.length;
@@ -125,7 +155,7 @@
     const i = game.results.length, round = game.rounds[i];
     const start = byId.get(round.start), target = byId.get(round.target);
     show('play');
-    $('progress').textContent = `Round ${i + 1} of ${game.rounds.length} · ${points(total())}`;
+    $('progress').textContent = `Round ${i + 1} of ${game.rounds.length} · ${points(total())} · ${O.nav(game.route).name}`;
     shownInfo = null;
     $('startName').classList.remove('fresh');
     showHint(!!round.hint, start);
@@ -188,7 +218,7 @@
   function submit() {
     const round = game.rounds[game.results.length];
     const start = byId.get(round.start), target = byId.get(round.target);
-    const err = O.distance(O.destination(start, brg, km), target);
+    const err = O.distance(O.nav(game.route).destination(start, brg, km), target);
     game.results.push({ brg, km, err, score: score(err), hint: !!round.hint });
     save();
     mapMode = window.Globe3D ? 'globe' : 'compass';
@@ -204,7 +234,8 @@
   }
   function fillText() {
     const { r, start, target } = current();
-    const tb = O.bearing(start, target), td = O.distance(start, target);
+    const nav = O.nav(game.route);
+    const tb = nav.bearing(start, target), td = nav.distance(start, target);
     const off = Math.abs(((r.brg - tb + 540) % 360) - 180);
     $('resultSub').textContent = `You landed ${fmtKm(r.err)} from ${target.name}.`;
     $('rStart').textContent = start.name;
@@ -237,12 +268,14 @@
   }
   async function drawMap(animate) {
     const { r, start, target } = current();
-    const args = { start, target, brg: r.brg, km: r.km, times: TIMES, animate };
+    const args = { start, target, brg: r.brg, km: r.km, route: game.route, times: TIMES, animate };
     document.querySelectorAll('[data-map]').forEach(b => b.setAttribute('aria-pressed', b.dataset.map === mapMode));
     $('globe').hidden = mapMode !== 'globe';
     $('map').toggleAttribute('hidden', mapMode !== 'compass');
     $('mapNote').textContent = mapMode === 'compass'
-      ? 'North is up. Directions and distances from the start are true on this map.'
+      ? (game.route === 'rhumb'
+        ? 'North is up. On this map a steady compass heading shows as a curve.'
+        : 'North is up. Directions and distances from the start are true on this map.')
       : matchMedia('(pointer: coarse)').matches
         ? 'Drag to spin. Use two fingers to zoom or move.'
         : 'Drag to spin, scroll to zoom, right-drag to move.';
@@ -259,7 +292,7 @@
 
   function shareText() {
     const lines = game.results.map((r, i) => `${i + 1}. ${squares(r.score)} ${r.score.toLocaleString('en-GB')}${r.hint ? ' 💡' : ''}`);
-    const head = game.daily ? `Orientle #${game.number} 🧭` : 'Orientle (practice) 🧭';
+    const head = (game.daily ? `Orientle Day ${game.number}` : 'Orientle (practice)') + ` 🧭 ${O.nav(game.route).name}`;
     return [head, ...lines,
       `Total: ${total().toLocaleString('en-GB')}/${(game.rounds.length * 5000).toLocaleString('en-GB')}`,
       `💡 Hints used: ${hintsUsed()}/${game.rounds.length}`,
@@ -295,6 +328,8 @@
 
   async function init() {
     buildDial();
+    // The photo's box changes height with the window and the text around it.
+    new ResizeObserver(() => viewer?.resize()).observe($('pano'));
     $('bearing').oninput = e => e.target.value !== '' && setBearing(+e.target.value, 'number');
     $('bearingSlider').oninput = e => setBearing(+e.target.value, 'slider');
     $('distance').oninput = e => +e.target.value > 0 && setDistance(+e.target.value * (unit === 'mi' ? KM_PER_MI : 1), 'number');
@@ -305,12 +340,17 @@
     document.querySelectorAll('[data-map]').forEach(b => b.onclick = () => { mapMode = b.dataset.map; drawMap(false); });
     $('replay').onclick = () => reveal(true);
     $('hint').onclick = useHint;
+    $('fullscreen').onclick = () => setFullscreen(!$('panoWrap').classList.contains('full'));
+    document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) setFullscreen(false); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') setFullscreen(false); });
     $('submit').onclick = submit;
     $('next').onclick = () => game.results.length < game.rounds.length ? showRound() : showFinal();
     $('share').onclick = share;
     $('again').onclick = () => startGame(false);
     $('daily').onclick = () => startGame(true);
     $('practice').onclick = () => startGame(false);
+    document.querySelectorAll('[data-route]').forEach(b => b.onclick = () => { store.set('orientle-route-choice', b.dataset.route); setRoute(b.dataset.route); });
+    setRoute(route);
     setUnit(unit);
     try {
       const res = await fetch('data/locations.json', { cache: 'no-cache' });

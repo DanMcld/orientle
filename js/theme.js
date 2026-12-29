@@ -1,9 +1,9 @@
-/* Dark by default; the choice is remembered in this browser. Loaded in <head> to avoid a flash. */
+/* Light by default; the choice is remembered in this browser. Loaded in <head> to avoid a flash. */
 (function () {
   const root = document.documentElement;
   const apply = theme => {
     root.dataset.theme = theme;
-    document.querySelector('meta[name=theme-color]')?.setAttribute('content', theme === 'light' ? '#f4f4f4' : '#0e0e0e');
+    document.querySelector('meta[name=theme-color]')?.setAttribute('content', theme === 'light' ? '#f1e3af' : '#242f61');
     const b = document.getElementById('themeToggle');
     if (b) {
       b.textContent = theme === 'light' ? '☾' : '☀';
@@ -13,7 +13,7 @@
   };
   let saved = null;
   try { saved = localStorage.getItem('orientle-theme'); } catch (e) { /* private mode */ }
-  apply(saved === 'light' ? 'light' : 'dark');
+  apply(saved === 'dark' ? 'dark' : 'light');
   document.addEventListener('DOMContentLoaded', () => {
     apply(root.dataset.theme);
     document.getElementById('themeToggle')?.addEventListener('click', () => {

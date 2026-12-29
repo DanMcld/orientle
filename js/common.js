@@ -26,6 +26,37 @@
     const l2 = l1 + Math.atan2(Math.sin(t) * Math.sin(d) * Math.cos(p1), Math.cos(d) - Math.sin(p1) * s);
     return { lat: deg(p2), lon: ((deg(l2) + 540) % 360) - 180 };
   }
+  /* Rhumb line: one compass heading held all the way, rather than the shortest route. */
+  // Latitude stretched as on a Mercator map, where rhumb lines are straight.
+  const stretch = p => Math.log(Math.tan(Math.PI / 4 + p / 2));
+  const NEAR_POLE = Math.PI / 2 - 1e-6;
+  function rhumbLeg(a, b) {
+    const p1 = rad(a.lat), p2 = rad(b.lat), dp = p2 - p1, ds = stretch(p2) - stretch(p1);
+    let dl = rad(b.lon - a.lon);
+    if (Math.abs(dl) > Math.PI) dl -= Math.sign(dl) * 2 * Math.PI; // the short way round
+    const q = Math.abs(ds) > 1e-12 ? dp / ds : Math.cos(p1);
+    return { km: R * Math.hypot(dp, q * dl), brg: (deg(Math.atan2(dl, ds)) + 360) % 360 };
+  }
+  // A heading with any north or south in it ends at a pole, so the arrow stops there.
+  function rhumbLimit(a, brg, km) {
+    const north = Math.cos(rad(brg));
+    if (Math.abs(north) < 1e-12) return km;
+    return Math.min(km, R * (Math.sign(north) * NEAR_POLE - rad(a.lat)) / north);
+  }
+  function rhumbDestination(a, brg, km) {
+    const d = rhumbLimit(a, brg, km) / R, t = rad(brg), p1 = rad(a.lat);
+    const p2 = p1 + d * Math.cos(t), ds = stretch(p2) - stretch(p1);
+    const q = Math.abs(ds) > 1e-12 ? (p2 - p1) / ds : Math.cos(p1);
+    const l2 = rad(a.lon) + d * Math.sin(t) / q;
+    return { lat: deg(p2), lon: ((deg(l2) % 360) + 540) % 360 - 180 };
+  }
+  const routes = {
+    great: { name: 'Great circle', distance, bearing, destination, limit: (a, brg, km) => km },
+    rhumb: { name: 'Rhumb line', distance: (a, b) => rhumbLeg(a, b).km, bearing: (a, b) => rhumbLeg(a, b).brg,
+      destination: rhumbDestination, limit: rhumbLimit },
+  };
+  const nav = route => routes[route] || routes.great;
+
   const CARDINALS = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
   const cardinal = b => CARDINALS[Math.round(b / 22.5) % 16];
 
@@ -104,8 +135,11 @@
     .then(r => r.json())
     .then(t => ({
       land: topojson.feature(t, t.objects.land),
+      // Places mostly under ice, painted white.
+      ice: { type: 'FeatureCollection', features: topojson.feature(t, t.objects.countries).features
+        .filter(f => ['Antarctica', 'Greenland'].includes(f.properties.name)) },
       borders: topojson.mesh(t, t.objects.countries, (a, b) => a !== b),
     })));
 
-  window.Orientle = { R, MAX_KM, distance, bearing, destination, cardinal, commonsName, resolvePhoto, showPano, world, plain };
+  window.Orientle = { R, MAX_KM, nav, distance, bearing, destination, cardinal, commonsName, resolvePhoto, showPano, world, plain };
 })();

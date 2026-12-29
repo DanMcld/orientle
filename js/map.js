@@ -12,10 +12,10 @@
     parent.appendChild(n);
     return n;
   }
-  const route = (a, brg, km) => ({
+  const route = (nav, a, brg, km) => ({
     type: 'LineString',
     coordinates: Array.from({ length: 121 }, (_, i) => {
-      const p = Orientle.destination(a, brg, km * i / 120);
+      const p = nav.destination(a, brg, km * i / 120);
       return [p.lon, p.lat];
     }),
   });
@@ -23,12 +23,13 @@
   const ease = t => t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
 
   /* times: seconds for [guess start, guess end, actual start, actual end] */
-  async function draw(svg, { start, target, brg, km, times, animate }) {
+  async function draw(svg, { start, target, brg, km, route: type, times, animate }) {
+    const nav = Orientle.nav(type);
     const mine = ++job;
     const world = await Orientle.world();
     if (mine !== job) return;
-    const guess = Orientle.destination(start, brg, km);
-    const trueBrg = Orientle.bearing(start, target), trueKm = Orientle.distance(start, target);
+    const guess = nav.destination(start, brg, km);
+    const trueBrg = nav.bearing(start, target), trueKm = nav.distance(start, target);
     // Zoom to fit the longer of the two arrows.
     const reach = Math.min(179.5, Math.max(8, Math.max(km, trueKm) / Orientle.R * 180 / Math.PI * 1.18));
     const projection = d3.geoAzimuthalEquidistant().clipAngle(reach)
@@ -40,6 +41,7 @@
     make(svg, 'path', { d: path({ type: 'Sphere' }), class: 'sea' });
     make(svg, 'path', { d: path(d3.geoGraticule10()) || '', class: 'grid' });
     make(svg, 'path', { d: path(world.land) || '', class: 'land' });
+    make(svg, 'path', { d: path(world.ice) || '', class: 'ice' });
     make(svg, 'path', { d: path(world.borders) || '', class: 'borders' });
     const top = make(svg, 'g', {});
 
@@ -47,7 +49,7 @@
     let placed;
     function arrow(bearing, length, cls, t) {
       if (t <= 0) return;
-      const line = route(start, bearing, length * t);
+      const line = route(nav, start, bearing, nav.limit(start, bearing, length) * t);
       make(top, 'path', { d: path(line) || '', class: 'route ' + cls });
       const c = line.coordinates, tip = c[c.length - 1];
       if (!visible(tip)) return;

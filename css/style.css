@@ -1,22 +1,24 @@
-@font-face { font-family:"Orientle Pixel"; src:url("../assets/orientle-pixel.woff2?v=8") format("woff2"); font-display:swap; }
+@font-face { font-family:"Orientle Pixel"; src:url("../assets/orientle-pixel.woff2?v=21") format("woff2"); font-display:swap; }
 :root {
   color-scheme: dark;
   /* Colours taken from the logo. */
   --blue:#4276f3; --green:#51bf62; --deep-green:#006200; --pink:#ff0057;
-  --bg:#1b1b1b; --card:#262626; --field:#1b1b1b; --btn:#333333; --line:#444444; --text:#ffffff; --muted:#a6a6a6;
+  --bg:#242f61; --card:#262626; --field:#1b1b1b; --btn:#333333; --line:#444444; --text:#ffffff; --muted:#a6a6a6;
   --accent:var(--blue); --accent-text:var(--blue); --on-accent:#ffffff; --highlight:var(--green);
   --guess:var(--pink); --actual:#ffffff; --start:var(--deep-green);
-  --sea:#4276f3; --land:#51bf62; --border:#006200; --grid:#ffffff33; --halo:#000000;
+  --sea:#4276f3; --land:#51bf62; --border:#006200; --ice:#ffffff; --grid:#ffffff33; --halo:#000000;
   --speed:.3s;
   --font:"Orientle Pixel",system-ui,sans-serif;
   --outline:#000000;
+  /* Pixel-art frame: its colour, and the size of one "pixel". */
+  --stroke:#ffffff; --pixel:4px;
   /* Grows with the window, so the whole interface scales up on large monitors. */
   font-size: clamp(100%, min(0.45vw + 9.5px, 1.75vh), 150%);
 }
 :root[data-theme=light] {
   color-scheme: light;
-  --bg:#f4f4f4; --card:#ffffff; --field:#ffffff; --btn:#ececec; --line:#d2d2d2; --text:#111111; --muted:#5f5f5f;
-  --accent-text:var(--blue); --highlight:var(--green); --actual:#000000; --halo:#ffffff;
+  --bg:#f1e3af; --card:#ffffff; --field:#ffffff; --btn:#ececec; --line:#d2d2d2; --text:#111111; --muted:#5f5f5f;
+  --accent-text:var(--blue); --highlight:var(--green); --actual:#000000; --halo:#ffffff; --stroke:#000000;
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -26,7 +28,7 @@ header { position:relative; display:flex; justify-content:center; align-items:ce
 h1 { display:flex; align-items:center; gap:.6rem; margin:.5rem 3.5rem; font-size:1.3rem; }
 .logo { display:block; height:auto; max-width:100%; }
 h1 .logo { width:13rem; }
-:root[data-theme=dark] .logo { filter:drop-shadow(0 0 1px #ffffffaa); }
+.home { display:block; }
 /* The start screen has the big logo, so the header one steps aside. */
 body:has(#intro:not([hidden])) h1 { visibility:hidden; }
 .splash { display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:1rem; max-width:52rem; margin:1rem auto; }
@@ -52,29 +54,52 @@ a { color:var(--accent-text); }
 button, input, textarea, select { font:inherit; color:inherit; background:var(--field); border:1px solid var(--line); border-radius:.5rem; padding:.45rem .8rem; }
 button, input:not([type=checkbox]) { min-height:2.75rem; }
 button { cursor:pointer; background:var(--btn); touch-action:manipulation; }
-button:hover:not(:disabled) { border-color:var(--muted); }
-:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+button:hover:not(:disabled) { filter:brightness(1.15); }
+:focus-visible { outline:2px solid var(--accent); outline-offset:calc(var(--pixel) + 2px); }
 button:disabled { opacity:.5; cursor:default; }
 button.primary { background:var(--accent); border-color:var(--accent); color:var(--on-accent); font-weight:700; }
 .wide { width:100%; margin-top:1rem; min-height:3.25rem; }
-.toggle button { border-radius:0; padding:.3rem .8rem; }
-.toggle button:first-child { border-radius:.5rem 0 0 .5rem; } .toggle button:last-child { border-radius:0 .5rem .5rem 0; }
-.toggle button[aria-pressed=true] { background:var(--text); color:var(--bg); }
+.toggle { display:inline-flex; gap:calc(var(--pixel) * 2); }
+.toggle button { padding:.3rem .8rem; }
+/* The chosen option is green with a tick; the other one is faded back. */
+.toggle button { color:var(--muted); }
+.toggle button[aria-pressed=true] { background:var(--green); color:#ffffff;
+  text-shadow: 1px 0 #000, -1px 0 #000, 0 1px #000, 0 -1px #000, 1px 1px #000, -1px -1px #000, 1px -1px #000, -1px 1px #000; }
+/* Both options are the same width with the label in the middle. The tick sits to one side without
+   taking any room, so nothing moves or resizes when the choice changes. */
+.toggle { display:inline-grid; grid-auto-flow:column; grid-auto-columns:1fr; }
+.toggle button { position:relative; text-align:center; white-space:nowrap; padding-inline:1.25rem; }
+.toggle button[aria-pressed=true]::before { content:"✓"; position:absolute; left:.3rem; top:50%; transform:translateY(-50%); }
+#distance { text-align:right; -moz-appearance:textfield; appearance:textfield; }
+/* No up/down arrows, which would hold the number away from the right edge. */
+#distance::-webkit-inner-spin-button, #distance::-webkit-outer-spin-button { -webkit-appearance:none; margin:0; }
+/* No full screen button until there is a photo to show. */
+.pano-wrap:has(.viewer:not(.pnlm-container)) #fullscreen { display:none; }
+@media (max-width:500px) { .toggle button[data-route] { padding-inline:1.1rem; font-size:.8rem; } }
 input[type=number] { width:8rem; }
-input[type=range] { width:100%; padding:0; border:0; background:none; accent-color:var(--accent); }
+/* Pixel-art sliders. The wrapper draws the track: tan, with the blue copy clipped to the chosen value
+   (--p, from 0 to 1, set by the game). The input on top only draws the button. */
+.slider { --thumb:2rem; --track:1.25rem; position:relative; display:block; }
+.slider::before, .slider::after { content:""; position:absolute; left:0; right:0; top:calc(50% - var(--track) / 2); height:var(--track);
+  border-style:solid; border-color:transparent; border-width:calc(var(--track) / 12) calc(var(--track) / 3);
+  border-image:url("../assets/slider_track.png?v=21") 4 16 fill stretch; pointer-events:none; }
+.slider::after { border-image-source:url("../assets/slider_fill.png?v=21");
+  clip-path:inset(0 calc((100% - var(--thumb)) * (1 - var(--p, 0)) + var(--thumb) / 2) 0 0); }
+input[type=range] { position:relative; z-index:1; display:block; width:100%; margin:0; padding:0; border:0; background:none; -webkit-appearance:none; appearance:none; cursor:pointer; }
+input[type=range]::-webkit-slider-runnable-track { height:var(--thumb); background:none; }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance:none; width:var(--thumb); height:var(--thumb); border:0; background:url("../assets/slider_button.png?v=21") center / contain no-repeat; }
+input[type=range]::-moz-range-track { background:none; }
+input[type=range]::-moz-range-thumb { width:var(--thumb); height:var(--thumb); border:0; border-radius:0; background:url("../assets/slider_button.png?v=21") center / contain no-repeat; }
 label { display:block; margin:.7rem 0 .25rem; color:var(--muted); }
 .pano { height:clamp(18rem,68vh,56rem); border-radius:.75rem; overflow:hidden; background:#0b0b0b; color:#f1f1f1; }
 @media (max-width:760px) { .pano { height:48vh; height:48svh; min-height:15rem; } }
 .viewer { width:100%; height:100%; display:flex; flex-direction:column; gap:.5rem; align-items:center; justify-content:center; text-align:center; }
 .viewer button { color:#f1f1f1; background:#262626; }
 #dial { display:block; width:min(13rem,70vw); margin:0 auto; touch-action:none; cursor:grab; user-select:none; -webkit-user-select:none; }
-#dial .face { fill:var(--field); stroke:var(--line); stroke-width:3; }
-#ticks line { stroke:var(--muted); stroke-width:1.5; }
-.letters text { fill:var(--text); font:700 17px var(--font); text-anchor:middle; }
-#needle .tip { fill:var(--guess); } #needle .tail { fill:var(--muted); } #needle circle { fill:var(--text); }
+.letters text { fill:#000000; font:700 17px var(--font); text-anchor:middle; }
 /* Square, as large as the column allows while still fitting the window height. */
 .map, .globe { display:block; width:100%; max-width:max(20rem, calc(100vh - 17rem)); margin:.5rem auto 0; }
-.sea { fill:var(--sea); } .grid { fill:none; stroke:var(--grid); } .land { fill:var(--land); } .borders { fill:none; stroke:var(--border); stroke-width:.6; }
+.sea { fill:var(--sea); } .grid { fill:none; stroke:var(--grid); } .land { fill:var(--land); } .ice { fill:var(--ice); stroke:var(--border); stroke-width:.6; } .borders { fill:none; stroke:var(--border); stroke-width:.6; }
 .route { fill:none; stroke-width:4; stroke-linecap:round; }
 .route.actual { stroke:var(--actual); } .route.guess { stroke:var(--guess); stroke-dasharray:9 7; }
 .head.actual, .dot.actual { fill:var(--actual); } .head.guess, .dot.guess { fill:var(--guess); } .dot.start { fill:var(--start); }
@@ -104,7 +129,6 @@ main > section, main > .card, main > .split, .splash, .map:not([hidden]), .globe
 .animate .split > .card { animation:rise var(--speed) ease-out both; }
 .animate .late { animation:rise var(--speed) 1.2s ease-out both; }
 body, header, .card, button, input, textarea, footer a, .globe-label { transition:background-color var(--speed), color var(--speed), border-color var(--speed), transform .1s, opacity var(--speed); }
-button:active:not(:disabled) { transform:scale(.96); }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration:var(--speed); }
 @keyframes rise { from { opacity:0; transform:translateY(.6rem); } to { opacity:1; transform:none; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation:none !important; transition:none !important; } }
@@ -112,13 +136,107 @@ button:active:not(:disabled) { transform:scale(.96); }
 .admin .split { grid-template-columns:340px minmax(0,1fr); }
 @media (max-width:760px) { .admin .split { grid-template-columns:minmax(0,1fr); } }
 #list { list-style:none; padding:0; margin:.5rem 0 0; max-height:65vh; overflow:auto; }
-#list button { width:100%; text-align:left; margin-bottom:3px; }
-#list button[aria-current=true] { border-color:var(--accent); }
+#list button { width:calc(100% - 2 * var(--pixel)); text-align:left; margin:var(--pixel); }
+#list button[aria-current=true] { --stroke:var(--accent); }
 .admin form input:not([type=checkbox]) { width:100%; }
 .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:0 .6rem; }
 #picker { width:100%; cursor:crosshair; }
 #preview { height:320px; margin-top:.6rem; }
 #report { white-space:pre-wrap; font-size:.85rem; }
+
+/* ---- pixel frames ---- */
+/* Square boxes with a one-"pixel" stroke. Four hard shadows leave the corner pixel empty, which gives
+   the stepped pixel-art corner. */
+.card, .pano, .meter, .globe-label, button, input:not([type=range]):not([type=checkbox]), textarea, select,
+.pnlm-controls, .pnlm-zoom-controls, .pnlm-fullscreen-toggle-button {
+  border:0 !important; border-radius:0 !important;
+  box-shadow: 0 calc(-1 * var(--pixel)) var(--stroke), 0 var(--pixel) var(--stroke),
+    calc(-1 * var(--pixel)) 0 var(--stroke), var(--pixel) 0 var(--stroke);
+}
+/* The photo area is dark in both themes, so controls inside it keep a white stroke. */
+.pano > * { --stroke:#ffffff; }
+.viewer { gap:.75rem; }
+/* Shadows take no space, so leave room for the stroke. */
+.row { gap:.75rem; }
+input:not([type=range]):not([type=checkbox]), textarea, select { margin-block:var(--pixel); }
+/* Keeps the hint button (and the map buttons) clear of the view below. */
+.split > div > .row.between { margin-bottom:.9rem; }
+/* Map labels keep their colour coding. */
+.globe-label { --stroke:var(--start); }
+.globe-label.actual { --stroke:var(--actual); } .globe-label.guess { --stroke:var(--guess); }
+
+/* The lightbulb is the hint button itself, so it has no box or frame. */
+#hint { padding:0; background:none; box-shadow:none; }
+#hint img { display:block; width:auto; height:3.5rem; }
+#play .row.between { min-height:3.5rem; }
+
+/* ---- fit the game to the window ---- */
+/* During a round the page is one screen tall and the photo takes whatever height is left. On screens too
+   small even for that, the page still scrolls rather than cutting anything off. */
+body:has(#play:not([hidden])) { height:100vh; height:100dvh; display:flex; flex-direction:column; }
+body:has(#play:not([hidden])) > header { flex:none; }
+body:has(#play:not([hidden])) footer, body:has(#result:not([hidden])) footer { display:none; }
+body:has(#play:not([hidden])) main { flex:1 0 0; width:100%; display:flex; flex-direction:column; padding-block:.6rem; }
+#play:not([hidden]) { flex:1 0 0; display:flex; flex-direction:column; }
+#play > p { margin:0 0 .3rem; }
+#play .split { flex:1 0 auto; height:0; grid-template-rows:minmax(0,1fr); align-items:stretch; }
+#play .split > div:first-child { display:flex; flex-direction:column; min-height:0; }
+#play .split > .card { align-self:start; }
+#play .pano { flex:1 0 0; height:auto; min-height:9rem; }
+#play #credit { margin:.4rem 0 0; min-height:1.3rem; }
+/* Short or narrow screens: the compass sits beside the direction box to save height. */
+@media (max-width:760px), (max-height:820px) {
+  #play .card { display:grid; grid-template-columns:auto minmax(0,1fr); column-gap:.9rem; align-content:start; padding:.7rem; }
+  #play .card > * { grid-column:1 / -1; }
+  #play .card > #dial { grid-column:1; grid-row:1 / span 2; width:7.5rem; margin:0; }
+  #play .card > label[for=bearing] { grid-column:2; grid-row:1; align-self:end; margin:0 0 .25rem; }
+  #play .card > label[for=bearing] + .row { grid-column:2; grid-row:2; align-self:start; }
+  #play .card > label { margin:.2rem 0; }
+  #play .card input[type=number] { width:6rem; }
+  #play .card > .wide { margin-top:.4rem; min-height:2.75rem; }
+}
+@media (max-width:760px) {
+  body:has(#play:not([hidden])) header { min-height:3rem; }
+  body:has(#play:not([hidden])) h1 { margin-block:.3rem; }
+  body:has(#play:not([hidden])) h1 .logo { width:10rem; }
+  body:has(#play:not([hidden])) #themeToggle { min-height:2.25rem; width:2.25rem; }
+  body:has(#play:not([hidden])) main { padding:.4rem .75rem .5rem; }
+  #play .split { display:flex; flex-direction:column; height:auto; flex:1 0 auto; gap:.6rem; }
+  #play .pano { min-height:7rem; }
+  #play p { line-height:1.35; }
+  #play .card input[type=number], #play .toggle button { min-height:2.5rem; }
+  #play .card .slider input { min-height:2.25rem; }
+  #play .card .wide { min-height:2.5rem; margin-top:.2rem; }
+  #play .split > div:first-child { flex:1 0 auto; }
+  #play .split > .card { align-self:stretch; }
+  #play .prompt { font-size:1.15rem; }
+  #play .lead { font-size:.95rem; }
+  #play #hint img { height:2.75rem; }
+  #play .row.between { flex-wrap:nowrap; min-height:2.75rem; }
+  #play > .split .row.between { margin-bottom:.5rem; }
+}
+/* Result: size the map so the whole screen is visible on a computer. */
+@media (min-width:761px) {
+  #result .map, #result .globe { max-width:max(14rem, calc(100vh - 20.5rem)); }
+}
+
+/* Last, so it wins over the narrower widths for small screens above. Fixed, with room for six digits. */
+#play .card #distance { width:7rem; flex:none; padding-inline:.6rem; }
+#play .card .toggle button { padding-inline:1.1rem; font-size:.9rem; }
+#play .card .toggle button::before { left:.2rem; }
+#play .card #distance + .toggle { flex:none; }
+
+/* Full screen photo. */
+#play { animation-fill-mode:backwards; } /* a lingering animation would trap the fixed overlay inside it */
+.pano-wrap { position:relative; }
+#play .pano-wrap { flex:1 0 auto; display:flex; flex-direction:column; }
+#fullscreen { position:absolute; right:.6rem; bottom:.6rem; z-index:5; width:2.75rem; padding:0; display:grid; place-items:center;
+  background:#262626; color:#ffffff; --stroke:#ffffff; }
+#fullscreen svg { width:1.25rem; height:1.25rem; fill:currentColor; }
+#play .pnlm-fullscreen-toggle-button { display:none !important; }
+#play .pano-wrap.full { position:fixed; inset:0; z-index:100; background:#0b0b0b; }
+#play .pano-wrap.full .pano { height:100%; box-shadow:none; }
+.pano-wrap.full #fullscreen { right:calc(1rem + env(safe-area-inset-right)); bottom:calc(1rem + env(safe-area-inset-bottom)); }
 
 /* ---- pixel type ---- */
 body { font-synthesis:none; letter-spacing:.02em; line-height:1.6; }
