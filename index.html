@@ -2,15 +2,17 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Orientle</title>
 <meta name="description" content="Look around. Then point the way: guess the direction and distance to somewhere else on Earth.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧭</text></svg>">
+<meta name="theme-color" content="#0e0e0e">
+<script src="js/theme.js?v=4"></script>
 <link rel="stylesheet" href="vendor/pannellum.css">
-<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/style.css?v=4">
 </head>
 <body>
-<header><h1>Orient<span>le</span></h1></header>
+<header><h1>Orient<span>le</span></h1><button type="button" id="themeToggle" aria-label="Switch colour theme">☀</button></header>
 <main>
   <section id="intro" class="card narrow">
     <h2>Which way, and how far?</h2>
@@ -31,6 +33,7 @@
 
   <section id="play" hidden>
     <p id="progress" class="muted"></p>
+    <p class="prompt">Point me to <strong id="targetName" class="target"></strong></p>
     <div class="split">
       <div>
         <div class="row between"><p class="lead">You are at <strong id="startName"></strong></p><button type="button" id="hint">💡 Show hint</button></div>
@@ -38,7 +41,6 @@
         <p id="credit" class="muted small"></p>
       </div>
       <div class="card">
-        <p class="lead">Point me to <strong id="targetName" class="target"></strong></p>
         <svg id="dial" viewBox="0 0 200 200" tabindex="0" role="slider" aria-label="Direction" aria-valuemin="0" aria-valuemax="359">
           <circle cx="100" cy="100" r="94" class="face"/>
           <g id="ticks"></g>
@@ -97,13 +99,14 @@
     <p id="shareStatus" role="status"></p>
   </section>
 </main>
+<footer><a href="https://github.com/DanMcld/" target="_blank" rel="noopener">my other projects</a></footer>
 <script src="vendor/pannellum.js"></script>
 <script src="vendor/d3-array.min.js"></script>
 <script src="vendor/d3-geo.min.js"></script>
 <script src="vendor/topojson-client.min.js"></script>
-<script src="js/common.js"></script>
-<script src="js/map.js"></script>
-<script src="js/game.js"></script>
-<script type="module" src="js/globe.js"></script>
+<script src="js/common.js?v=4"></script>
+<script src="js/map.js?v=4"></script>
+<script src="js/game.js?v=4"></script>
+<script type="module" src="js/globe.js?v=4"></script>
 </body>
 </html>

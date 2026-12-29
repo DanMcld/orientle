@@ -1,0 +1,26 @@
+/* Dark by default; the choice is remembered in this browser. Loaded in <head> to avoid a flash. */
+(function () {
+  const root = document.documentElement;
+  const apply = theme => {
+    root.dataset.theme = theme;
+    document.querySelector('meta[name=theme-color]')?.setAttribute('content', theme === 'light' ? '#f4f4f4' : '#0e0e0e');
+    const b = document.getElementById('themeToggle');
+    if (b) {
+      b.textContent = theme === 'light' ? '☾' : '☀';
+      b.setAttribute('aria-label', `Switch to ${theme === 'light' ? 'dark' : 'light'} mode`);
+      b.title = b.getAttribute('aria-label');
+    }
+  };
+  let saved = null;
+  try { saved = localStorage.getItem('orientle-theme'); } catch (e) { /* private mode */ }
+  apply(saved === 'light' ? 'light' : 'dark');
+  document.addEventListener('DOMContentLoaded', () => {
+    apply(root.dataset.theme);
+    document.getElementById('themeToggle')?.addEventListener('click', () => {
+      const next = root.dataset.theme === 'light' ? 'dark' : 'light';
+      apply(next);
+      try { localStorage.setItem('orientle-theme', next); } catch (e) { /* private mode */ }
+      document.dispatchEvent(new Event('themechange'));
+    });
+  });
+})();

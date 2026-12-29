@@ -12,6 +12,9 @@ function vec(p, r = 1) {
   return new THREE.Vector3(-r * Math.cos(phi) * Math.cos(lat), r * Math.sin(lat), r * Math.sin(phi) * Math.cos(lat));
 }
 
+const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+let earth, land;
+
 function earthTexture(world) {
   const w = Math.min(4096, renderer.capabilities.maxTextureSize), h = w / 2;
   const c = Object.assign(document.createElement('canvas'), { width: w, height: h });
@@ -22,10 +25,10 @@ function earthTexture(world) {
     if (fill) { g.fillStyle = fill; g.fill(); }
     if (stroke) { g.strokeStyle = stroke; g.lineWidth = width; g.stroke(); }
   };
-  g.fillStyle = '#1d4a70'; g.fillRect(0, 0, w, h);
-  draw(d3.geoGraticule10(), null, 'rgba(255,255,255,.14)', 1.5);
-  draw(world.land, '#d8cfae', '#f4ecd0', 2);
-  draw(world.borders, null, '#948a69', 1.5);
+  g.fillStyle = css('--sea'); g.fillRect(0, 0, w, h);
+  draw(d3.geoGraticule10(), null, css('--grid'), 1.5);
+  draw(world.land, css('--land'), css('--border'), 2);
+  draw(world.borders, null, css('--border'), 1.5);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = renderer.capabilities.getMaxAnisotropy();
@@ -49,15 +52,26 @@ async function setup(el) {
   sun.position.set(-1, 1, 1);
   camera.add(sun);
   scene.add(camera, new THREE.AmbientLight(0xffffff, 1.7));
-  scene.add(new THREE.Mesh(new THREE.SphereGeometry(1, 96, 64), new THREE.MeshLambertMaterial({ map: earthTexture(world) })));
+  land = world;
+  earth = new THREE.Mesh(new THREE.SphereGeometry(1, 96, 64), new THREE.MeshLambertMaterial({ map: earthTexture(world) }));
+  scene.add(earth);
   // Atmosphere glow.
   scene.add(new THREE.Mesh(new THREE.SphereGeometry(1.12, 64, 48), new THREE.ShaderMaterial({
     side: THREE.BackSide, transparent: true, depthWrite: false,
     vertexShader: 'varying vec3 n; void main(){ n = normalize(normalMatrix * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-    fragmentShader: 'varying vec3 n; void main(){ float a = pow(clamp(-n.z * 2.1, 0.0, 1.0), 2.0); gl_FragColor = vec4(0.45, 0.72, 1.0, a * 0.8); }',
+    fragmentShader: 'varying vec3 n; void main(){ float a = pow(clamp(-n.z * 2.1, 0.0, 1.0), 2.0); gl_FragColor = vec4(0.6, 0.6, 0.6, a * 0.55); }',
   })));
   controls = new OrbitControls(camera, renderer.domElement);
   Object.assign(controls, { enableDamping: true, dampingFactor: 0.08, minDistance: 1.25, maxDistance: 6, screenSpacePanning: true });
+  // Keep the surface moving with the pointer: the closer the zoom, the slower the spin and pan.
+  const matchSpeed = () => {
+    const d = camera.position.distanceTo(controls.target);
+    const height = Math.max(0.1, d - 1); // camera to surface
+    controls.rotateSpeed = height * 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / (2 * Math.PI);
+    controls.panSpeed = height / d;
+  };
+  controls.addEventListener('change', matchSpeed);
+  matchSpeed();
   // Taking hold of the globe stops the automatic camera.
   controls.addEventListener('start', () => { if (update) update.userMoved = true; });
   new ResizeObserver(resize).observe(el);
@@ -80,7 +94,8 @@ function makeArrow(start, brg, km, colour, dashed, spread) {
   // Sized to how far the camera will sit back, so short hops don't get giant arrows.
   const thick = Math.max(0.0012, Math.min(0.0065, spread * 0.012, angle * 0.04));
   const geometry = new THREE.TubeGeometry(curve, 200, thick, 8);
-  const material = new THREE.MeshBasicMaterial({ color: colour });
+  const material = new THREE.MeshBasicMaterial({ color: css(colour) });
+  material.userData.colour = colour;
   if (dashed) {
     const map = new THREE.DataTexture(new Uint8Array([0, 255, 0, 255, 0, 255, 0, 255, 0, 0, 0, 255]), 3, 1);
     map.wrapS = THREE.RepeatWrapping;
@@ -89,7 +104,8 @@ function makeArrow(start, brg, km, colour, dashed, spread) {
     Object.assign(material, { alphaMap: map, alphaTest: 0.5 });
   }
   const tube = new THREE.Mesh(geometry, material);
-  const head = new THREE.Mesh(new THREE.ConeGeometry(thick * 3.2, thick * 10, 16), new THREE.MeshBasicMaterial({ color: colour }));
+  const head = new THREE.Mesh(new THREE.ConeGeometry(thick * 3.2, thick * 10, 16), new THREE.MeshBasicMaterial({ color: css(colour) }));
+  head.material.userData.colour = colour;
   head.geometry.translate(0, -thick * 5, 0); // tip at the origin
   routes.add(tube, head);
   return t => {
@@ -102,7 +118,8 @@ function makeArrow(start, brg, km, colour, dashed, spread) {
 
 function makeMarker(pt, cls, text, size) {
   const dot = new THREE.Mesh(new THREE.SphereGeometry(size, 16, 12),
-    new THREE.MeshBasicMaterial({ color: { start: '#f4b942', actual: '#12a877', guess: '#e83a2c' }[cls] }));
+    new THREE.MeshBasicMaterial({ color: css('--' + cls) }));
+  dot.material.userData.colour = '--' + cls;
   dot.position.copy(vec(pt, 1.006));
   const label = Object.assign(document.createElement('span'), { className: 'globe-label ' + cls, textContent: text });
   labelBox.append(label);
@@ -176,8 +193,8 @@ async function show(el, { start, target, brg, km, times, animate }) {
   const startMark = makeMarker(start, 'start', start.name, size);
   const guessMark = makeMarker(guess, 'guess', 'Your guess', size);
   const targetMark = makeMarker(target, 'actual', target.name, size);
-  const guessArrow = makeArrow(start, brg, km, '#e83a2c', true, spread);
-  const trueArrow = makeArrow(start, O.bearing(start, target), trueKm, '#12a877', false, spread);
+  const guessArrow = makeArrow(start, brg, km, '--guess', true, spread);
+  const trueArrow = makeArrow(start, O.bearing(start, target), trueKm, '--actual', false, spread);
 
   const [g0, g1, a0, a1] = times;
   const from = points[0], mid = vec(O.destination(start, brg, km / 2)).normalize();
@@ -220,5 +237,13 @@ async function show(el, { start, target, brg, km, times, animate }) {
   placeLabels();
   frame = requestAnimationFrame(loop);
 }
+
+// Repaint in place when the theme changes, keeping the current view.
+document.addEventListener('themechange', () => {
+  if (!earth) return;
+  earth.material.map.dispose();
+  earth.material.map = earthTexture(land);
+  routes?.traverse(o => { if (o.material?.userData.colour) o.material.color.set(css(o.material.userData.colour)); });
+});
 
 window.Globe3D = { show, stop: () => { job++; clear(); } };

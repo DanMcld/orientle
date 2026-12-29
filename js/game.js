@@ -46,12 +46,12 @@
 
   const fmtKm = v => unit === 'mi' ? Math.round(v / KM_PER_MI).toLocaleString('en-GB') + ' mi' : Math.round(v).toLocaleString('en-GB') + ' km';
   const score = errKm => errKm <= 25 ? 5000 : Math.round(5000 * Math.exp(-(errKm - 25) / 2000));
-  const squares = pts => { const g = Math.round(pts / 1000); return '🟩'.repeat(g) + '⬜'.repeat(5 - g); };
+  const squares = pts => { const g = Math.round(pts / 1000); return '🟧'.repeat(g) + '⬜'.repeat(5 - g); };
   const total = () => game.results.reduce((a, r) => a + r.score, 0);
   const hintsUsed = () => game.results.filter(r => r.hint).length;
   const points = n => `${n.toLocaleString('en-GB')} ${n === 1 ? 'point' : 'points'}`;
   // Reveal animation timings in seconds: [guess start, guess end, actual start, actual end].
-  const TIMES = [0.3, 1, 1.3, 2];
+  const TIMES = [0.9, 2.1, 2.5, 4.1];
   const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   function show(id) {
     ['intro', 'play', 'result', 'final'].forEach(s => $(s).hidden = s !== id);
@@ -241,7 +241,9 @@
     $('map').toggleAttribute('hidden', mapMode !== 'compass');
     $('mapNote').textContent = mapMode === 'compass'
       ? 'North is up. Directions and distances from the start are true on this map.'
-      : 'Drag to spin, scroll or pinch to zoom, right-drag or two fingers to move.';
+      : matchMedia('(pointer: coarse)').matches
+        ? 'Drag to spin. Use two fingers to zoom or move.'
+        : 'Drag to spin, scroll to zoom, right-drag to move.';
     if (mapMode === 'compass') { window.Globe3D?.stop(); ResultMap.draw($('map'), args); return; }
     ResultMap.stop();
     try { await window.Globe3D.show($('globe'), args); }
