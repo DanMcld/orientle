@@ -292,7 +292,7 @@
 
   function shareText() {
     const lines = game.results.map((r, i) => `${i + 1}. ${squares(r.score)} ${r.score.toLocaleString('en-GB')}${r.hint ? ' 💡' : ''}`);
-    const head = (game.daily ? `Orientle Day ${game.number}` : 'Orientle (practice)') + ` 🧭 ${O.nav(game.route).name}`;
+    const head = (game.daily ? `Orientle Day ${game.number}` : 'Orientle (practice)');
     return [head, ...lines,
       `Total: ${total().toLocaleString('en-GB')}/${(game.rounds.length * 5000).toLocaleString('en-GB')}`,
       `💡 Hints used: ${hintsUsed()}/${game.rounds.length}`,
