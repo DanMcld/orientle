@@ -4,17 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Orientle</title>
-<meta name="description" content="Look around. Then point the way: guess the direction and distance to somewhere else on Earth.">
+<meta name="description" content="Look closely. Then point the way: guess the direction and distance to somewhere else on Earth.">
 <link rel="icon" type="image/png" href="assets/tab_thumbnail.png?v=21">
 <link rel="apple-touch-icon" href="assets/orientle_thumbnail_highres.png">
 <meta name="theme-color" content="#f1e3af">
-<script src="js/theme.js?v=21"></script>
+<script src="js/theme.js?v=23"></script>
 <link rel="preload" href="assets/orientle-pixel.woff2?v=21" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="vendor/pannellum.css">
-<link rel="stylesheet" href="css/style.css?v=21">
+<link rel="stylesheet" href="css/style.css?v=23">
 </head>
 <body>
-<header><h1><a class="home" href="./" title="Back to the homepage"><img class="logo" src="assets/orientle_logo_highres.png" alt="Orientle" width="1920" height="415"></a></h1><button type="button" id="themeToggle" aria-label="Switch colour theme">☀</button></header>
+<header><h1><a class="home" href="./" title="Back to the homepage"><img class="logo" src="assets/orientle_logo_highres.png" alt="Orientle" width="1920" height="415"></a></h1><button type="button" id="themeToggle" aria-label="Switch colour theme"><img src="assets/icon_dark.png?v=23" alt="" width="1100" height="1100"></button></header>
 <main>
   <section id="intro">
     <div class="splash">
@@ -44,10 +44,10 @@
 
   <section id="play" hidden>
     <p id="progress" class="muted"></p>
-    <p class="prompt">Point me to <strong id="targetName" class="target"></strong></p>
+    <div class="row between"><p class="lead">You are at <strong id="startName"></strong></p><button type="button" id="hint" aria-label="Show hint" title="Show hint"><img src="assets/hint.png?v=21" alt="" width="637" height="980"></button></div>
     <div class="split">
       <div>
-        <div class="row between"><p class="lead">You are at <strong id="startName"></strong></p><button type="button" id="hint" aria-label="Show hint" title="Show hint"><img src="assets/hint.png?v=21" alt="" width="637" height="980"></button></div>
+        <p class="prompt">Point me to <strong id="targetName" class="target"></strong></p>
         <div id="panoWrap" class="pano-wrap">
           <div id="pano" class="pano"></div>
           <button type="button" id="fullscreen" aria-label="Full screen" title="Full screen"><svg viewBox="0 0 12 12" aria-hidden="true" shape-rendering="crispEdges"><path d="M0 0H5V2H2V5H0ZM7 0H12V5H10V2H7ZM0 7H2V10H5V12H0ZM10 7H12V12H7V10H10Z"/></svg></button>
@@ -108,7 +108,7 @@
     <p id="hintTotal" class="muted"></p>
     <ol id="breakdown"></ol>
     <textarea id="shareText" readonly aria-label="Share text"></textarea>
-    <div class="row"><button id="share" class="primary">Share</button><button id="again">Practice</button></div>
+    <div class="row"><button id="share" class="primary"><img src="assets/icon_share.png?v=23" alt="" width="1100" height="1100">Share</button><button id="again">Practice</button></div>
     <p id="shareStatus" role="status"></p>
   </section>
 </main>
@@ -117,9 +117,9 @@
 <script src="vendor/d3-array.min.js"></script>
 <script src="vendor/d3-geo.min.js"></script>
 <script src="vendor/topojson-client.min.js"></script>
-<script src="js/common.js?v=21"></script>
+<script src="js/common.js?v=22"></script>
 <script src="js/map.js?v=21"></script>
-<script src="js/game.js?v=21"></script>
+<script src="js/game.js?v=22"></script>
 <script type="module" src="js/globe.js?v=21"></script>
 </body>
 </html>

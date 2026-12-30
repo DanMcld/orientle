@@ -32,11 +32,16 @@
   }
   const shuffle = (a, r) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
+  // Shuffle in which heavier items tend to come first (weighted sampling without replacement).
+  const weightedShuffle = (a, weight, r) => a.map(v => [r() ** (1 / weight(v)), v]).sort((x, y) => y[0] - x[0]).map(x => x[1]);
+
   // Choose the start photos and destinations for a game.
   function plan(seed) {
     const r = rng(seed), s = data.settings;
     const active = data.locations.filter(l => l.enabled !== false);
-    const starts = shuffle(active.filter(l => l.photo || l.photoUrl), r);
+    // Photospheres get a modest head start over still pictures.
+    const boost = s.photosphereWeight > 0 ? s.photosphereWeight : 1.5;
+    const starts = weightedShuffle(active.filter(O.hasPicture), l => O.isPano(l) ? boost : 1, r);
     const n = Math.min(s.rounds || 5, starts.length);
     const used = new Set(starts.slice(0, n).map(l => l.id));
     const pool = shuffle(active, r);
@@ -144,7 +149,7 @@
     game.route = game.route || 'great';
     // Worked out afresh, so a game saved earlier picks up a changed launch date.
     game.number = dayNumber(game.date, data.settings.launchDate);
-    if (!game.rounds.length) { $('introError').textContent = 'No locations with photos are enabled.'; return; }
+    if (!game.rounds.length) { $('introError').textContent = 'No locations with pictures are enabled.'; return; }
     save();
     const done = game.results.length;
     if (done >= game.rounds.length) showFinal(); else showRound();
@@ -166,11 +171,11 @@
     if (viewer) { viewer.destroy(); viewer = null; }
     const el = document.createElement('div');
     el.className = 'viewer';
-    el.textContent = 'Loading photosphere…';
+    el.textContent = O.isPano(start) ? 'Loading photosphere…' : 'Loading photo…';
     $('pano').replaceChildren(el);
     window.scrollTo(0, 0);
     try {
-      const shown = await O.showPano(el, start);
+      const shown = await O.showPicture(el, start);
       if (mine !== token) { shown.viewer.destroy(); return; }
       viewer = shown.viewer;
       shownInfo = shown.info;
@@ -179,14 +184,27 @@
     } catch (err) {
       if (mine !== token) return;
       console.warn(start.name, err);
+      // A place with no usable picture is swapped out without bothering the player.
+      if (err.unusable && useSpare(round)) { showRound(); return; }
       el.textContent = `This photo could not be loaded (${err.message}). `;
       const retry = button('Try again', showRound);
       el.append(retry);
       // Swap in a spare start so one broken file doesn't end the game.
       if (game.spares.length) el.append(button('Use a different place', () => {
-        round.start = game.spares.shift(); save(); showRound();
+        if (useSpare(round)) showRound();
       }));
     }
+  }
+  // Replace a round's start with a spare that isn't on top of the destination.
+  function useSpare(round) {
+    const target = byId.get(round.target);
+    const i = game.spares.findIndex(id => id !== round.target && byId.has(id) &&
+      O.distance(byId.get(id), target) >= (data.settings.minDistanceKm || 0));
+    if (i < 0) return false;
+    round.start = game.spares.splice(i, 1)[0];
+    delete round.hint;
+    save();
+    return true;
   }
   function button(text, fn) { const b = document.createElement('button'); b.type = 'button'; b.textContent = text; b.onclick = fn; return b; }
   // The starting place stays secret unless the player asks for it.

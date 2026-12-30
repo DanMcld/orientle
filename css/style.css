@@ -36,7 +36,11 @@ body:has(#intro:not([hidden])) h1 { visibility:hidden; }
 .splash .logo { width:clamp(16rem,80vw,34rem); }
 .target { color:var(--highlight); }
 #startName.fresh { display:inline-block; }
-#themeToggle { position:absolute; right:.75rem; width:2.75rem; padding:0; font-size:1.2rem; }
+/* The icons have their own frames, so the button draws none. */
+#themeToggle { position:absolute; right:.75rem; width:2.75rem; height:2.75rem; padding:0; background:none; box-shadow:none; }
+#themeToggle img { display:block; width:100%; height:100%; }
+#share { display:inline-flex; align-items:center; justify-content:center; gap:.5rem; }
+#share img { width:1.5rem; height:1.5rem; }
 main { max-width:82rem; margin:0 auto; padding:1rem; }
 footer { text-align:center; padding:1.5rem 1rem; }
 footer a { display:inline-block; padding:.5rem; }
@@ -74,7 +78,7 @@ button.primary { background:var(--accent); border-color:var(--accent); color:var
 /* No up/down arrows, which would hold the number away from the right edge. */
 #distance::-webkit-inner-spin-button, #distance::-webkit-outer-spin-button { -webkit-appearance:none; margin:0; }
 /* No full screen button until there is a photo to show. */
-.pano-wrap:has(.viewer:not(.pnlm-container)) #fullscreen { display:none; }
+.pano-wrap:has(.viewer:not(.pnlm-container, .still)) #fullscreen { display:none; }
 @media (max-width:500px) { .toggle button[data-route] { padding-inline:1.1rem; font-size:.8rem; } }
 input[type=number] { width:8rem; }
 /* Pixel-art sliders. The wrapper draws the track: tan, with the blue copy clipped to the chosen value
@@ -94,6 +98,9 @@ label { display:block; margin:.7rem 0 .25rem; color:var(--muted); }
 .pano { height:clamp(18rem,68vh,56rem); border-radius:.75rem; overflow:hidden; background:#0b0b0b; color:#f1f1f1; }
 @media (max-width:760px) { .pano { height:48vh; height:48svh; min-height:15rem; } }
 .viewer { width:100%; height:100%; display:flex; flex-direction:column; gap:.5rem; align-items:center; justify-content:center; text-align:center; }
+/* Still pictures fill the box without being cropped, and can't be dragged. */
+.viewer.still { position:relative; }
+.still-image { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; user-select:none; -webkit-user-select:none; }
 .viewer button { color:#f1f1f1; background:#262626; }
 #dial { display:block; width:min(13rem,70vw); margin:0 auto; touch-action:none; cursor:grab; user-select:none; -webkit-user-select:none; }
 .letters text { fill:#000000; font:700 17px var(--font); text-anchor:middle; }
@@ -179,6 +186,7 @@ body:has(#play:not([hidden])) footer, body:has(#result:not([hidden])) footer { d
 body:has(#play:not([hidden])) main { flex:1 0 0; width:100%; display:flex; flex-direction:column; padding-block:.6rem; }
 #play:not([hidden]) { flex:1 0 0; display:flex; flex-direction:column; }
 #play > p { margin:0 0 .3rem; }
+#play .split .prompt { margin:0 0 .7rem; }
 #play .split { flex:1 0 auto; height:0; grid-template-rows:minmax(0,1fr); align-items:stretch; }
 #play .split > div:first-child { display:flex; flex-direction:column; min-height:0; }
 #play .split > .card { align-self:start; }
@@ -199,7 +207,7 @@ body:has(#play:not([hidden])) main { flex:1 0 0; width:100%; display:flex; flex-
   body:has(#play:not([hidden])) header { min-height:3rem; }
   body:has(#play:not([hidden])) h1 { margin-block:.3rem; }
   body:has(#play:not([hidden])) h1 .logo { width:10rem; }
-  body:has(#play:not([hidden])) #themeToggle { min-height:2.25rem; width:2.25rem; }
+  body:has(#play:not([hidden])) #themeToggle { min-height:2.25rem; width:2.25rem; height:2.25rem; }
   body:has(#play:not([hidden])) main { padding:.4rem .75rem .5rem; }
   #play .split { display:flex; flex-direction:column; height:auto; flex:1 0 auto; gap:.6rem; }
   #play .pano { min-height:7rem; }
@@ -213,7 +221,7 @@ body:has(#play:not([hidden])) main { flex:1 0 0; width:100%; display:flex; flex-
   #play .lead { font-size:.95rem; }
   #play #hint img { height:2.75rem; }
   #play .row.between { flex-wrap:nowrap; min-height:2.75rem; }
-  #play > .split .row.between { margin-bottom:.5rem; }
+  #play > .row.between { margin-bottom:.2rem; }
 }
 /* Result: size the map so the whole screen is visible on a computer. */
 @media (min-width:761px) {

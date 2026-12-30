@@ -27,13 +27,13 @@
     $('list').replaceChildren(...sorted.filter(l => `${l.name} ${l.country}`.toLowerCase().includes(q)).map(l => {
       const li = document.createElement('li'), b = document.createElement('button');
       b.type = 'button';
-      b.textContent = `${l.photo || l.photoUrl ? '📷 ' : ''}${l.name || '(unnamed)'}${l.enabled === false ? ' (off)' : ''}`;
+      b.textContent = `${O.isPano(l) ? '🌐 ' : O.hasPicture(l) ? '📷 ' : ''}${l.name || '(unnamed)'}${l.enabled === false ? ' (off)' : ''}`;
       b.setAttribute('aria-current', l === current);
       b.onclick = () => select(l);
       li.append(b);
       return li;
     }));
-    $('count').textContent = `${data.locations.length} places, ${data.locations.filter(l => l.photo || l.photoUrl).length} with photos`;
+    $('count').textContent = `${data.locations.length} places, ${data.locations.filter(O.isPano).length} photospheres, ${data.locations.filter(l => !O.isPano(l) && O.hasPicture(l)).length} still pictures`;
   }
 
   function select(l) {
@@ -43,7 +43,7 @@
     if (viewer) { viewer.destroy(); viewer = null; }
     $('preview').hidden = true; $('previewInfo').textContent = ''; $('useGps').hidden = true;
     if (l) {
-      for (const n of ['name', 'country', 'lat', 'lon', 'photo', 'photoUrl', 'credit']) f(n).value = l[n] ?? '';
+      for (const n of ['name', 'country', 'lat', 'lon', 'photo', 'photoUrl', 'image', 'imageUrl', 'wiki', 'credit']) f(n).value = l[n] ?? '';
       f('enabled').checked = l.enabled !== false;
       drawPicker();
     }
@@ -58,8 +58,8 @@
       const v = parseFloat(f(n).value), lim = n === 'lat' ? 90 : 180;
       if (Number.isFinite(v) && Math.abs(v) <= lim) current[n] = v;
     }
-    for (const n of ['photo', 'photoUrl', 'credit']) {
-      const v = n === 'photo' ? O.commonsName(f(n).value) : f(n).value.trim();
+    for (const n of ['photo', 'photoUrl', 'image', 'imageUrl', 'wiki', 'credit']) {
+      const v = n === 'photo' || n === 'image' ? O.commonsName(f(n).value) : f(n).value.trim();
       if (v) current[n] = v; else delete current[n];
     }
     if (f('enabled').checked) delete current.enabled; else current.enabled = false;
@@ -86,13 +86,13 @@
   async function preview() {
     update();
     const loc = current;
-    if (!loc.photo && !loc.photoUrl) { $('previewInfo').textContent = 'No photo set.'; return; }
+    if (!O.hasPicture(loc)) { $('previewInfo').textContent = 'No picture set.'; return; }
     if (viewer) { viewer.destroy(); viewer = null; }
     $('preview').hidden = false;
     const el = document.createElement('div'); el.className = 'viewer'; el.textContent = 'Loading…';
     $('preview').replaceChildren(el);
     try {
-      const { viewer: v, info } = await O.showPano(el, loc);
+      const { viewer: v, info } = await O.showPicture(el, loc);
       if (loc !== current) { v.destroy(); return; }
       viewer = v;
       $('previewInfo').textContent = `${info.credit} · ${info.license || 'licence not listed'}` + (info.width ? ` · ${info.width}×${info.height}` : '');
@@ -101,7 +101,7 @@
   }
 
   async function checkAll() {
-    const list = data.locations.filter(l => l.photo || l.photoUrl);
+    const list = data.locations.filter(O.hasPicture);
     const out = [];
     $('checkAll').disabled = true;
     for (const [i, l] of list.entries()) {
@@ -109,7 +109,7 @@
       try {
         const info = await O.resolvePhoto(l);
         await new Promise((ok, fail) => { const img = new Image(); img.crossOrigin = 'anonymous'; img.onload = ok; img.onerror = () => fail(new Error('image would not load')); img.src = info.url; });
-        const shape = !info.width ? '' : info.width / info.height < 1.9 ? '⚠ narrower than 2:1, may not be a 360° photo' : info.width / info.height > 2.1 ? '360° strip (no sky/ground)' : 'full sphere';
+        const shape = !O.isPano(l) ? 'still picture' : !info.width ? '' : info.width / info.height < 1.9 ? '⚠ narrower than 2:1, may not be a 360° photo' : info.width / info.height > 2.1 ? '360° strip (no sky/ground)' : 'full sphere';
         out.push(`✅ ${l.name}: ${info.license || 'licence not listed'}; ${shape}`);
       } catch (e) { out.push(`❌ ${l.name}: ${e.message}`); }
       $('report').textContent = out.join('\n');

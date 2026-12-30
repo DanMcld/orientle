@@ -75,21 +75,48 @@
     return s.replace(/_/g, ' ').trim();
   }
 
-  // Resolve a location's photo to an image URL plus attribution.
+  // What a location can show: a 360 photosphere (preferred), a still picture, or nothing.
+  const isPano = l => !!(l.photo || l.photoUrl);
+  const hasPicture = l => isPano(l) || !!(l.image || l.imageUrl || l.wiki);
+
+  // An error that trying again won't fix.
+  const unusable = message => Object.assign(new Error(message), { unusable: true });
+
+  async function query(host, params) {
+    const q = new URLSearchParams({ action: 'query', format: 'json', origin: '*', redirects: '1', ...params });
+    const res = await fetch(`https://${host}/w/api.php?${q}`);
+    if (!res.ok) throw new Error(`${host} returned ${res.status}`);
+    return Object.values((await res.json()).query.pages)[0];
+  }
+
+  // The main picture of a Wikipedia article. Maps, diagrams and collages are refused.
+  async function leadImage(title) {
+    const page = await query('en.wikipedia.org', { titles: title, prop: 'pageimages', piprop: 'name', pilicense: 'free' });
+    const name = (page.pageimage || '').replace(/_/g, ' ');
+    if (!/\.jpe?g$/i.test(name) || /\b(map|locator|location|montage|collage|flag|logo|plan)\b/i.test(name))
+      throw unusable(`No suitable picture on the "${title}" article`);
+    return name;
+  }
+
+  // Resolve a location's picture to an image URL plus attribution.
   const cache = new Map();
   async function resolvePhoto(loc) {
-    if (loc.photoUrl) return { url: loc.photoUrl, credit: loc.credit || '', license: '', page: '' };
-    const name = commonsName(loc.photo);
-    if (cache.has(name)) return cache.get(name);
-    const q = new URLSearchParams({
-      action: 'query', format: 'json', origin: '*', titles: 'File:' + name, redirects: '1',
-      prop: 'imageinfo', iiprop: 'url|size|extmetadata', iiurlwidth: '3840',
+    const pano = isPano(loc);
+    const url = pano ? loc.photoUrl : loc.imageUrl;
+    if (url) return { url, credit: loc.credit || '', license: '', page: '' };
+    let name = commonsName(pano ? loc.photo : loc.image);
+    if (!name) {
+      if (!loc.wiki) throw unusable('No picture set');
+      name = await leadImage(loc.wiki);
+    }
+    const width = pano ? '3840' : '1920';
+    const key = width + ':' + name;
+    if (cache.has(key)) return cache.get(key);
+    const page = await query('commons.wikimedia.org', {
+      titles: 'File:' + name, prop: 'imageinfo', iiprop: 'url|size|extmetadata', iiurlwidth: width,
     });
-    const res = await fetch('https://commons.wikimedia.org/w/api.php?' + q);
-    if (!res.ok) throw new Error('Wikimedia Commons returned ' + res.status);
-    const page = Object.values((await res.json()).query.pages)[0];
     const info = page.imageinfo && page.imageinfo[0];
-    if (!info) throw new Error('File not found on Commons: ' + name);
+    if (!info) throw unusable('File not found on Commons: ' + name);
     const meta = info.extmetadata || {};
     const val = k => plain(meta[k] && meta[k].value);
     const out = {
@@ -98,7 +125,7 @@
       license: val('LicenseShortName'),
       lat: parseFloat(val('GPSLatitude')), lon: parseFloat(val('GPSLongitude')),
     };
-    cache.set(name, out);
+    cache.set(key, out);
     return out;
   }
 
@@ -109,6 +136,27 @@
     img.onerror = () => fail(new Error('Image would not load'));
     img.src = url;
   });
+
+  // Show a still picture in `el`, whole and fixed in place: no panning or zooming.
+  async function showStill(el, loc) {
+    const info = await resolvePhoto(loc);
+    const img = new Image();
+    img.className = 'still-image';
+    img.alt = 'Photo of the mystery location';
+    img.draggable = false;
+    await new Promise((ok, fail) => {
+      img.onload = ok;
+      img.onerror = () => fail(new Error('Image would not load'));
+      img.src = info.url;
+    });
+    el.classList.add('still');
+    el.replaceChildren(img);
+    // Same shape as the panorama viewer, so callers can treat both alike.
+    return { viewer: { destroy() { img.remove(); }, resize() {} }, info };
+  }
+
+  // Show a location's picture in `el`, as a photosphere if it has one.
+  const showPicture = (el, loc) => isPano(loc) ? showPano(el, loc) : showStill(el, loc);
 
   // Show a 360 photo in `el`. 2:1 images are full spheres; wider ones are 360 degree strips.
   async function showPano(el, loc) {
@@ -141,5 +189,5 @@
       borders: topojson.mesh(t, t.objects.countries, (a, b) => a !== b),
     })));
 
-  window.Orientle = { R, MAX_KM, nav, distance, bearing, destination, cardinal, commonsName, resolvePhoto, showPano, world, plain };
+  window.Orientle = { R, MAX_KM, nav, distance, bearing, destination, cardinal, commonsName, resolvePhoto, showPicture, isPano, hasPicture, world, plain };
 })();
