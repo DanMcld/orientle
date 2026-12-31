@@ -107,7 +107,7 @@
 
   // Resolve a location's picture to an image URL plus attribution.
   const cache = new Map();
-  async function resolvePhoto(loc) {
+  async function resolvePhoto(loc, thumbnail) {
     const pano = isPano(loc);
     const url = pano ? loc.photoUrl : loc.imageUrl;
     if (url) return { url, credit: loc.credit || '', license: '', page: '' };
@@ -116,7 +116,7 @@
       if (!loc.wiki) throw unusable('No picture set');
       name = await leadImage(loc.wiki);
     }
-    const width = pano ? '3840' : '1920';
+    const width = thumbnail ? '330' : pano ? '3840' : '1920';
     const key = width + ':' + name;
     if (cache.has(key)) return cache.get(key);
     const page = await query('commons.wikimedia.org', {

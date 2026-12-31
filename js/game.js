@@ -329,17 +329,35 @@
     $('finalScore').textContent = `${total().toLocaleString('en-GB')} / ${(game.rounds.length * 5000).toLocaleString('en-GB')}`;
     $('hintTotal').textContent = `Hints used: ${hintsUsed()} of ${game.rounds.length}`;
     $('breakdown').replaceChildren(...game.results.map((r, i) => {
+      const start = byId.get(game.rounds[i].start), target = byId.get(game.rounds[i].target);
       const li = document.createElement('li');
-      const name = document.createElement('span'), pts = document.createElement('b');
-      name.textContent = `${byId.get(game.rounds[i].start).name} → ${byId.get(game.rounds[i].target).name} (${fmtKm(r.err)} off)${r.hint ? ' 💡' : ''}`;
+      const row = document.createElement('div'), thumb = document.createElement('img'), text = document.createElement('div');
+      const name = document.createElement('span'), pts = document.createElement('b'), by = document.createElement('small');
+      row.className = 'round-row';
+      thumb.className = 'thumb';
+      thumb.alt = `Photo of ${start.name}`;
+      name.textContent = `${start.name} → ${target.name} (${fmtKm(r.err)} off)${r.hint ? ' 💡' : ''}`;
+      by.className = 'muted';
       pts.textContent = r.score.toLocaleString('en-GB');
-      li.append(name, pts);
+      text.append(name, by);
+      row.append(thumb, text, pts);
+      li.append(row);
+      showThumbnail(start, thumb, by);
       return li;
     }));
-    $('shareText').value = shareText();
-    $('shareText').rows = game.results.length + 5;
+    $('shareText').hidden = true;
     $('shareStatus').textContent = '';
     $('again').textContent = game.daily ? 'Play a practice game' : 'Play another practice game';
+  }
+  async function showThumbnail(loc, img, by) {
+    try {
+      const info = await O.resolvePhoto(loc, true);
+      img.src = info.url;
+      writeCredit(by, info, 'Photo');
+    } catch (err) {
+      console.warn(loc.name, err);
+      by.textContent = 'Photo unavailable.';
+    }
   }
   async function share() {
     const text = shareText();
@@ -349,7 +367,15 @@
       catch (e) { if (e.name === 'AbortError') return; }
     }
     try { await navigator.clipboard.writeText(text); $('shareStatus').textContent = 'Copied to clipboard.'; }
-    catch (e) { $('shareText').select(); $('shareStatus').textContent = 'Press Ctrl+C (or ⌘C) to copy.'; }
+    catch (e) {
+      // Copying was refused: show the text so it can be copied by hand.
+      const box = $('shareText');
+      box.value = text;
+      box.rows = game.results.length + 5;
+      box.hidden = false;
+      box.select();
+      $('shareStatus').textContent = 'Press Ctrl+C (or ⌘C) to copy.';
+    }
   }
 
   async function init() {
