@@ -265,3 +265,9 @@ h2, .prompt, .big, button.primary { letter-spacing:.08em; }
 button.primary { font-size:1.15rem; }
 /* Outlined headings are coloured, so the black stroke stands out from the letter in both themes. */
 h2, .prompt, .lead strong { color:var(--blue); }
+
+/* "Reveal location" label beside the bulb, and the credits button under the picture. */
+#hint:not([hidden]) { display:inline-flex; align-items:center; gap:.5rem; }
+#showCredits { align-self:flex-start; margin-top:.4rem; min-height:2rem; padding:.2rem .7rem; font-size:.8rem; }
+#showCredits[hidden] { display:none; }
+#play #credit:empty { margin:0; min-height:0; }

@@ -11,7 +11,7 @@
 <script src="js/theme.js?v=23"></script>
 <link rel="preload" href="assets/orientle-pixel.woff2?v=21" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="vendor/pannellum.css">
-<link rel="stylesheet" href="css/style.css?v=24">
+<link rel="stylesheet" href="css/style.css?v=25">
 </head>
 <body>
 <header><h1><a class="home" href="./" title="Back to the homepage"><img class="logo" src="assets/orientle_logo_highres.png" alt="Orientle" width="1920" height="415"></a></h1><button type="button" id="themeToggle" aria-label="Switch colour theme"><img src="assets/icon_dark.png?v=23" alt="" width="1100" height="1100"></button></header>
@@ -44,7 +44,7 @@
 
   <section id="play" hidden>
     <p id="progress" class="muted"></p>
-    <div class="row between"><p class="lead">You are at <strong id="startName"></strong></p><button type="button" id="hint" aria-label="Show hint" title="Show hint"><img src="assets/hint.png?v=21" alt="" width="637" height="980"></button></div>
+    <div class="row between"><p class="lead">You are at <strong id="startName"></strong></p><button type="button" id="hint" title="Counts as a hint"><img src="assets/hint.png?v=21" alt="" width="637" height="980"><span>Reveal location</span></button></div>
     <p class="prompt">Point me to <strong id="targetName" class="target"></strong></p>
     <div class="split">
       <div>
@@ -52,6 +52,7 @@
           <div id="pano" class="pano"></div>
           <button type="button" id="fullscreen" aria-label="Full screen" title="Full screen"><svg viewBox="0 0 12 12" aria-hidden="true" shape-rendering="crispEdges"><path d="M0 0H5V2H2V5H0ZM7 0H12V5H10V2H7ZM0 7H2V10H5V12H0ZM10 7H12V12H7V10H10Z"/></svg></button>
         </div>
+        <button type="button" id="showCredits" hidden>Show credits (counts as hint)</button>
         <p id="credit" class="muted small"></p>
       </div>
       <div class="card">
@@ -82,6 +83,7 @@
         <div id="globe" class="globe"></div>
         <svg id="map" class="map" role="img" aria-label="Map of your guess and the real location"></svg>
         <p id="mapNote" class="muted small"></p>
+        <p id="resultCredit" class="muted small"></p>
       </div>
       <div class="card">
         <ul class="legend">
@@ -117,9 +119,9 @@
 <script src="vendor/d3-array.min.js"></script>
 <script src="vendor/d3-geo.min.js"></script>
 <script src="vendor/topojson-client.min.js"></script>
-<script src="js/common.js?v=22"></script>
+<script src="js/common.js?v=23"></script>
 <script src="js/map.js?v=21"></script>
-<script src="js/game.js?v=22"></script>
+<script src="js/game.js?v=23"></script>
 <script type="module" src="js/globe.js?v=21"></script>
 <script data-goatcounter="https://orientle.goatcounter.com/count"
         async src="//gc.zgo.at/count.js"></script>

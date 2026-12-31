@@ -166,6 +166,7 @@
     showHint(!!round.hint, start);
     $('targetName').textContent = `${target.name}, ${target.country}`;
     $('credit').textContent = '';
+    $('showCredits').hidden = true;
     $('submit').disabled = true;
     setBearing(0); setDistance(1000);
     if (viewer) { viewer.destroy(); viewer = null; }
@@ -220,17 +221,23 @@
     showHint(true, byId.get(round.start));
     $('startName').classList.add('fresh');
   }
+  // Credits can name or suggest the place, so during a round they cost the hint.
   function credit(revealed) {
-    const c = $('credit');
-    c.textContent = '';
-    if (!shownInfo) return;
-    c.textContent = `Photo: ${shownInfo.credit}${shownInfo.license ? ' · ' + shownInfo.license : ''}`;
-    // The source link names the place, so it only appears once the hint is used.
-    if (shownInfo.page && revealed) {
+    $('showCredits').hidden = revealed || !shownInfo;
+    writeCredit($('credit'), revealed ? shownInfo : null, 'Photo');
+  }
+  function writeCredit(el, info, label) {
+    el.textContent = '';
+    if (!info) return;
+    const link = (text, href) => {
+      if (!/^https?:\/\//.test(href || '')) return text;
       const a = document.createElement('a');
-      a.href = shownInfo.page; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'source';
-      c.append(' · ', a);
-    }
+      a.href = href; a.target = '_blank'; a.rel = 'noopener'; a.textContent = text;
+      return a;
+    };
+    el.append(`${label}: ${info.credit}`);
+    if (info.license) el.append(' · ', link(info.license, info.licenseUrl));
+    if (info.page) el.append(' · ', link('source', info.page));
   }
 
   function submit() {
@@ -257,6 +264,7 @@
     const off = Math.abs(((r.brg - tb + 540) % 360) - 180);
     $('resultSub').textContent = `You landed ${fmtKm(r.err)} from ${target.name}.`;
     $('rStart').textContent = start.name;
+    writeCredit($('resultCredit'), shownInfo, 'Start photo');
     $('rTarget').textContent = target.name;
     $('gDir').textContent = `${r.brg}° ${O.cardinal(r.brg)}`;
     $('aDir').textContent = `${Math.round(tb) % 360}° ${O.cardinal(tb)}`;
@@ -358,6 +366,7 @@
     document.querySelectorAll('[data-map]').forEach(b => b.onclick = () => { mapMode = b.dataset.map; drawMap(false); });
     $('replay').onclick = () => reveal(true);
     $('hint').onclick = useHint;
+    $('showCredits').onclick = useHint;
     $('fullscreen').onclick = () => setFullscreen(!$('panoWrap').classList.contains('full'));
     document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) setFullscreen(false); });
     document.addEventListener('keydown', e => { if (e.key === 'Escape') setFullscreen(false); });

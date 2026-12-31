@@ -98,6 +98,13 @@
     return name;
   }
 
+  // Some Commons "Artist" fields are whole paragraphs of reuse notes: keep just the name.
+  function shortAuthor(text) {
+    if (text.length <= 60) return text;
+    const named = text.match(/(?:taken|photographed) by ([^.,;(|]{2,60})/i);
+    return named ? named[1].trim() : text.slice(0, 57).trim() + '…';
+  }
+
   // Resolve a location's picture to an image URL plus attribution.
   const cache = new Map();
   async function resolvePhoto(loc) {
@@ -121,8 +128,8 @@
     const val = k => plain(meta[k] && meta[k].value);
     const out = {
       url: info.thumburl || info.url, width: info.width, height: info.height,
-      page: info.descriptionurl, credit: loc.credit || val('Artist') || 'Unknown author',
-      license: val('LicenseShortName'),
+      page: info.descriptionurl, credit: loc.credit || shortAuthor(val('Artist')) || 'Unknown author',
+      license: val('LicenseShortName'), licenseUrl: val('LicenseUrl'),
       lat: parseFloat(val('GPSLatitude')), lon: parseFloat(val('GPSLongitude')),
     };
     cache.set(key, out);
