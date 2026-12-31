@@ -378,7 +378,21 @@
     }
   }
 
+  // Space locks in the guess, or moves on from a result.
+  function onSpace(e) {
+    if (e.code !== 'Space' || e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+    // Someone tabbing through with the keyboard expects space to press the focused control.
+    if (e.target.closest?.('button, a, textarea') && e.target.matches(':focus-visible')) return;
+    const target = !$('play').hidden ? $('submit') : !$('result').hidden ? $('next') : null;
+    if (!target || document.querySelector('.pano-wrap.full')) return;
+    e.preventDefault(); // no page scroll, and no second press of a clicked button
+    if (target.disabled) return;
+    document.activeElement?.blur();
+    target.click();
+  }
+
   async function init() {
+    document.addEventListener('keydown', onSpace);
     buildDial();
     // The photo's box changes height with the window and the text around it.
     new ResizeObserver(() => viewer?.resize()).observe($('pano'));
