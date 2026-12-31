@@ -186,7 +186,9 @@ body:has(#play:not([hidden])) footer, body:has(#result:not([hidden])) footer { d
 body:has(#play:not([hidden])) main { flex:1 0 0; width:100%; display:flex; flex-direction:column; padding-block:.6rem; }
 #play:not([hidden]) { flex:1 0 0; display:flex; flex-direction:column; }
 #play > p { margin:0 0 .3rem; }
-#play .split .prompt { margin:0 0 .7rem; }
+#play > .prompt { margin:0 0 .7rem; }
+/* The hint bulb sits right after the line it belongs to. */
+#play > .row.between { justify-content:flex-start; gap:.75rem; }
 #play .split { flex:1 0 auto; height:0; grid-template-rows:minmax(0,1fr); align-items:stretch; }
 #play .split > div:first-child { display:flex; flex-direction:column; min-height:0; }
 #play .split > .card { align-self:start; }
