@@ -22,7 +22,6 @@
   const span = (now, from, to) => Math.max(0, Math.min(1, (now - from) / (to - from)));
   const ease = t => t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
 
-  /* times: seconds for [guess start, guess end, actual start, actual end] */
   async function draw(svg, { start, target, brg, km, route: type, times, animate }) {
     const nav = Orientle.nav(type);
     const mine = ++job;
